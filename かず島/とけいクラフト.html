@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>とけいクラフト</title>
+<style>
+  /* ===== 九九クラフトと共通の見た目 ===== */
+  :root { --bg:#3b2a1a; --panel:#f4e3b5; --ink:#0b1a10; --ok:#5cb85c; --ng:#e05d5d; --hour:#c0392b; --min:#1d5fbf; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+         color:#fff; font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; user-select:none; }
+  rt { font-size:.5em; }
+  .blk { box-shadow: inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.28); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:rgba(0,0,0,.3); }
+  header a, header button { color:#fff; text-decoration:none; font-size:1rem; background:none; border:2px solid #fff; padding:6px 10px; cursor:pointer; }
+  .total { font-size:1.3rem; font-weight:bold; }
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  h1 { text-align:center; margin:8px 0 14px; font-size:2rem; text-shadow:3px 3px 0 #000; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:16px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 10px; font-size:1.3rem; }
+  .btn { font:inherit; font-weight:bold; font-size:1.15rem; color:var(--ink); background:#fff; border:3px solid var(--ink);
+         padding:12px 14px; box-shadow:0 5px 0 var(--ink); cursor:pointer; }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  .btn.sel { background:#ffd24d; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .modes .btn { text-align:left; min-height:84px; }
+  .modes .btn small { display:block; font-weight:normal; font-size:.85rem; margin-top:4px; }
+  .levels { display:flex; flex-wrap:wrap; gap:10px; }
+  .best { font-size:.95rem; margin-top:10px; line-height:1.6; }
+  .hidden { display:none !important; }
+
+  /* キャラ（九九クラフトと同じ） */
+  .buddy { display:flex; align-items:center; gap:12px; justify-content:center; margin:12px 0; }
+  .face { width:54px; height:54px; background:#e8a33d; position:relative; flex:none; }
+  .face::before, .face::after { content:""; position:absolute; top:16px; width:9px; height:11px; background:#0b1a10; }
+  .face::before { left:12px; } .face::after { right:12px; }
+  .face i { position:absolute; left:17px; bottom:10px; width:20px; height:6px; background:#0b1a10; }
+  .say { background:#fff; color:var(--ink); border:3px solid var(--ink); padding:8px 12px; font-size:1.1rem; font-weight:bold; }
+
+  /* ===== 問題画面 ===== */
+  .qhead { display:flex; justify-content:space-between; align-items:center; font-size:1.1rem; margin-bottom:8px; }
+  .qbox { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:10px; position:relative;
+          display:flex; gap:14px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .clocks { display:flex; gap:10px; align-items:flex-end; justify-content:center; }
+  .qtext { flex:1 1 260px; text-align:center; font-size:1.5rem; font-weight:bold; line-height:1.6; }
+  .qtext .tgt { display:inline-block; font-size:2rem; color:var(--min); border-bottom:5px solid var(--ink); margin:4px 0; }
+  .plus { position:absolute; right:18px; top:6px; font-size:1.6rem; font-weight:bold; color:#2e8b2e; animation:up .9s forwards; }
+  @keyframes up { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-40px)} }
+  .shake { animation:shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+  .okflash { background:#d8f5c9 !important; }
+  .ngflash { background:#fbd3d3 !important; }
+
+  /* 空（時こくで 朝・昼・夕・夜 が かわる）＋時計 */
+  .sky { position:relative; padding:8px 32px 6px; border:4px solid var(--ink); text-align:center; }
+  .sky.asa   { background:linear-gradient(#ffd9a8,#bfe6ff); }
+  .sky.hiru  { background:linear-gradient(#6ec3ff,#bfe6ff); }
+  .sky.yu    { background:linear-gradient(#ff8a4c,#ffc27a); }
+  .sky.yoru  { background:linear-gradient(#0e1a40,#2b3a78); }
+  .sky .lab { font-size:1rem; font-weight:bold; background:rgba(255,255,255,.85); border:2px solid var(--ink); display:inline-block; padding:0 8px; margin-top:4px; }
+  .sky .sunmoon { position:absolute; top:8px; right:5px; width:20px; height:20px; }
+  .sky.asa .sunmoon, .sky.hiru .sunmoon { background:#ffe14d; box-shadow:0 0 0 3px #ffb300; }
+  .sky.yu .sunmoon { background:#ff5b2e; box-shadow:0 0 0 3px #c43d14; top:auto; bottom:40px; }
+  .sky.yoru .sunmoon { background:#f2f2d0; box-shadow:inset -7px 0 0 #c9c9a0; }
+  .sky.yoru::after { content:""; position:absolute; left:12px; top:10px; width:3px; height:3px; background:#fff;
+                     box-shadow:20px 14px 0 #fff, 150px 8px 0 #fff, 60px 2px 0 #fff, 120px 30px 0 #fff; }
+  svg.clock { display:block; width:210px; height:210px; }
+  .small svg.clock { width:150px; height:150px; }
+  .clock .face-c { fill:#fffbea; stroke:var(--ink); stroke-width:3; }
+  .clock .tick { stroke:var(--ink); stroke-width:1.5; }
+  .clock .tick.b { stroke-width:4; }
+  .clock .num { font-size:19px; font-weight:bold; fill:var(--ink); text-anchor:middle; dominant-baseline:central; font-family:inherit; }
+  .clock .mnum { font-size:10px; font-weight:bold; fill:var(--min); text-anchor:middle; dominant-baseline:central; display:none; }
+  .clock.showmin .mnum { display:block; }
+  .clock .hh { stroke:var(--hour); stroke-width:9; stroke-linecap:square; }
+  .clock .mh { stroke:var(--min); stroke-width:5; stroke-linecap:square; }
+  .clock .ghost { opacity:.35; }
+  .clock .cap { fill:var(--ink); }
+
+  /* こたえ（4択） */
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .choices .btn { font-size:1.6rem; min-height:64px; }
+  .choices .btn.right { background:#7ed957; }
+  .choices .btn.wrong { background:#f2b5b5; }
+  /* はりを うごかす ボタン */
+  .movers { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; }
+  .movers .btn { font-size:1.1rem; padding:10px 4px; }
+  .movers .btn.h { background:#f7c6bf; }
+  .movers .btn.m { background:#c3d8f7; }
+  .movers .ok { grid-column:span 4; background:#7ed957; font-size:1.5rem; }
+
+  /* かいせつ */
+  .explain { background:#fff; color:var(--ink); border:5px solid var(--ink); padding:12px; margin-top:12px; font-size:1.15rem; line-height:1.7; }
+  .explain .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .explain b.h { color:var(--hour); } .explain b.m { color:var(--min); }
+  .explain .next { display:block; margin:10px auto 0; background:#7ed957; font-size:1.4rem; padding:10px 40px; }
+  svg.line { width:100%; max-width:500px; height:auto; display:block; margin:0 auto; }
+  .line text { font-family:inherit; font-weight:bold; fill:var(--ink); text-anchor:middle; }
+
+  #quiz.explaining svg.clock { width:140px; height:140px; }
+  #quiz.explaining .small svg.clock { width:110px; height:110px; }
+  #quiz.explaining .qtext { font-size:1.2rem; line-height:1.4; }
+  #quiz.explaining .qtext .tgt { font-size:1.5rem; }
+  #quiz.explaining .explain { padding:8px 12px; line-height:1.55; margin-top:8px; }
+  #quiz.explaining .explain .next { margin-top:6px; padding:8px 40px; }
+  .result { text-align:center; }
+  .result .big { font-size:2.6rem; font-weight:bold; margin:6px 0; }
+
+  /* せまい画面（スマホ・たて向き） */
+  @media (max-width:520px) {
+    h1 { font-size:1.6rem; }
+    svg.clock { width:170px; height:170px; }
+    .small svg.clock { width:130px; height:130px; }
+    .qtext { font-size:1.25rem; }
+    .qtext .tgt { font-size:1.6rem; }
+    .choices .btn { font-size:1.3rem; padding:10px 4px; }
+    .movers { grid-template-columns:repeat(2,1fr); }
+    .movers .ok { grid-column:span 2; }
+  }
+  /* 横長タブレット：時計を小さくして スクロールなしに */
+  @media (max-height:640px) and (min-width:521px) {
+    svg.clock { width:180px; height:180px; }
+    .small svg.clock { width:135px; height:135px; }
+    main { padding-top:8px; }
+  }
+  /* T18: 小さい操作ボタンも44px以上にする。 */
+  button, a.btn, header a { min-width:44px; min-height:44px; }
+  a.btn, header a { display:inline-flex; align-items:center; justify-content:center; }
+  header a, header button { flex-shrink:0; }
+  @media (min-width:521px) and (max-height:640px) {
+    header { padding:4px 14px; }
+    main { padding-top:6px; }
+    #quiz.explaining .qbox { padding:6px; gap:6px; }
+    #quiz.explaining .small svg.clock { width:90px; height:90px; }
+    #quiz.explaining .sky { padding:4px 18px; }
+    #quiz.explaining svg.line { max-width:350px; }
+  }
+  @media (max-width:520px) {
+    .small.sky { padding-left:12px; padding-right:12px; }
+    .clocks { max-width:100%; gap:6px; }
+  }
+
+/* T25 G1: 600px幅より大きい画面だけ、選択の箱を左右に並べる。文字サイズは維持。 */
+@media(min-width:601px){
+ #menu:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+ #menu>h1{grid-column:1;grid-row:1;align-self:center;margin:8px 0}
+ #menu>.buddy{grid-column:2;grid-row:1;margin:0}
+ #menu>.panel{margin-bottom:0;padding:8px;min-width:0}
+ #menu>.panel h2{margin-bottom:10px}
+ #menu .modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #menu .modes .btn{padding:10px;min-width:0;word-break:keep-all;overflow-wrap:normal}
+ #menu .modes .btn small{word-break:normal;overflow-wrap:anywhere}
+ #menu .levels{flex-direction:column;align-items:stretch}
+ #menu .dans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #menu .dans .btn{min-width:0;padding:6px 2px}
+ #menu>div:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+  <button id="snd">🔊</button>
+</header>
+
+<main>
+  <!-- ===== メニュー ===== -->
+  <section id="menu">
+    <h1>とけいクラフト</h1>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say"><ruby>短<rt>みじか</rt></ruby>い はりは「<ruby>時<rt>じ</rt></ruby>」、<ruby>長<rt>なが</rt></ruby>い はりは「<ruby>分<rt>ふん</rt></ruby>」だよ！</div></div>
+
+    <div class="panel">
+      <h2>① あそびかたを えらぶ</h2>
+      <div class="modes">
+        <button class="btn" data-mode="read">🕐 なん<ruby>時<rt>じ</rt></ruby>？<small>とけいを よんで こたえよう</small></button>
+        <button class="btn" data-mode="set">🎯 はりを あわせよう<small>ボタンで はりを うごかそう</small></button>
+        <button class="btn" data-mode="calc">⏩ なん<ruby>分<rt>ぷん</rt></ruby><ruby>後<rt>ご</rt></ruby>？<small><ruby>時<rt>じ</rt></ruby>こくと <ruby>時間<rt>じかん</rt></ruby>・<ruby>午前<rt>ごぜん</rt></ruby>と <ruby>午後<rt>ごご</rt></ruby></small></button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>② むずかしさを えらぶ</h2>
+      <div class="levels" id="levels"></div>
+      <div class="best" id="best"></div>
+    </div>
+
+    <div style="text-align:center"><button class="btn" id="start" style="font-size:1.5rem;padding:14px 40px;background:#7ed957">スタート！</button></div>
+  </section>
+
+  <!-- ===== 問題 ===== -->
+  <section id="quiz" class="hidden">
+    <div class="qhead">
+      <span id="qnum"></span>
+      <span>
+        <button class="btn" id="hint" style="font-size:.9rem;padding:4px 10px;box-shadow:none">💡 <ruby>分<rt>ふん</rt></ruby>の めもり</button>
+        <button class="btn" id="quit" style="font-size:.9rem;padding:4px 10px;box-shadow:none">やめる</button>
+      </span>
+    </div>
+    <div class="qbox" id="qbox">
+      <div class="clocks" id="clocks"></div>
+      <div class="qtext" id="qtext"></div>
+    </div>
+    <div id="answer"></div>
+    <div id="explain" class="explain hidden"></div>
+  </section>
+
+  <!-- ===== けっか ===== -->
+  <section id="result" class="hidden">
+    <div class="panel result">
+      <h2>けっか</h2>
+      <div class="big" id="rscore"></div>
+      <div id="rdetail" style="font-size:1.2rem;line-height:1.8"></div>
+    </div>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say" id="rsay"></div></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="again" style="background:#7ed957">もういちど</button>
+      <button class="btn" id="tomenu">えらびなおす</button>
+      <a class="btn" href="../index.html" style="text-decoration:none">しまメニューで いえを みる</a>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// 設定
+// ============================================================
+const SAVE_KEY = "manabi_craft_v1";   // 島メニュー・ほかのアプリと共通
+const QUESTIONS = 10;                 // 1回の問題数
+const BONUS_PERFECT = 5;              // 全問正解のボーナス
+const PRAISE = ["すごい！", "ナイス！", "その ちょうし！", "てんさい！", "かんぺき！", "やるね！"];
+const LEVELS = [
+  { v:1, label:"🌱 ちょうど・はん", note:"3時、3時30分" },
+  { v:2, label:"🌿 5分ごと", note:"3時25分" },
+  { v:3, label:"🔥 1分ごと", note:"3時27分" },
+];
+const MODE_NAME = { read:"なん時？", set:"はりを あわせよう", calc:"なん分後？" };
+
+// ============================================================
+// 保存データ（既存の blocks・kuku・sekai などは そのまま残す）
+// ============================================================
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+function save(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
+function data() {
+  const d = load();
+  d.blocks ??= 0;
+  d.kazu ??= {};
+  d.kazu.tokei ??= { best:{}, level:1 };
+  d.kazu.tokei.best ??= {};
+  return d;
+}
+function showTotal() { $("total").textContent = data().blocks; }
+
+// ============================================================
+// 音（九九クラフトと同じ ピコ音）
+// ============================================================
+let soundOn = (load().sound ?? true);
+let actx = null;
+function beep(freqs) {
+  if (!soundOn) return;
+  try {
+    actx ??= new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.06, actx.currentTime + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.09 + 0.12);
+      o.connect(g); g.connect(actx.destination);
+      o.start(actx.currentTime + i * 0.09); o.stop(actx.currentTime + i * 0.09 + 0.13);
+    });
+  } catch (e) {}
+}
+const SND_OK = [880, 1320], SND_NG = [220, 160], SND_END = [660, 880, 1100, 1320], SND_TICK = [1200];
+
+// ============================================================
+// 小さな道具
+// ============================================================
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mod = (a, n) => ((a % n) + n) % n;
+const R = (k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`;   // ふりがな
+
+// 「分」の よみかた：1・3・4・6・8・10 は「ぷん」、2・5・7・9 は「ふん」
+function funYomi(m) { const last = m % 10; return (last === 0 || [1,3,4,6,8].includes(last)) ? "ぷん" : "ふん"; }
+
+// 時こく（0〜1439分）→ 「3時25分」（12時間表示）。ampm=true で「午前・午後」つき
+function hm(t) { t = mod(t, 1440); return { h24: Math.floor(t / 60), m: t % 60 }; }
+function h12(h24) { const h = h24 % 12; return h === 0 ? 12 : h; }
+function fmtTime(t, ampm = false) {
+  const { h24, m } = hm(t);
+  const pre = ampm ? (h24 < 12 ? R("午前","ごぜん") : R("午後","ごご")) : "";
+  return pre + h12(h24) + R("時","じ") + (m ? m + R("分", funYomi(m)) : "");
+}
+// 時間の 長さ（分）→「1時間20分」「35分」
+function fmtDur(n) {
+  const h = Math.floor(n / 60), m = n % 60;
+  return (h ? h + R("時間","じかん") : "") + (m ? m + R("分", funYomi(m)) : "");
+}
+
+// 時こく → 空の ようす
+function skyOf(h24) {
+  if (h24 >= 5 && h24 <= 9)   return { cls:"asa",  label:"🌅 あさ" };
+  if (h24 >= 10 && h24 <= 15) return { cls:"hiru", label:"☀️ ひる" };
+  if (h24 >= 16 && h24 <= 18) return { cls:"yu",   label:"🌇 ゆうがた" };
+  return { cls:"yoru", label:"🌙 よる" };
+}
+
+// ============================================================
+// 時計の SVG
+// ============================================================
+const NS = "http://www.w3.org/2000/svg";
+// t＝0時からの分（くりかえし回っても大丈夫なように、そのままの数で角度にする）
+function handAngles(t) { return { hour: t * 0.5, min: t * 6 }; }
+
+function makeClock({ t, label = "", small = false, sky = true, ghost = null, showMin = false }) {
+  const wrap = document.createElement("div");
+  wrap.className = (sky ? "sky " + skyOf(hm(t).h24).cls : "") + (small ? " small" : "");
+  if (sky) wrap.innerHTML = `<div class="sunmoon blk"></div>`;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-110 -110 220 220");
+  svg.setAttribute("class", "clock" + (showMin ? " showmin" : ""));
+  svg.setAttribute("role", "img");
+  let s = `<rect x="-106" y="-106" width="212" height="212" fill="#8b5a2b" stroke="#0b1a10" stroke-width="4"/>
+           <rect x="-100" y="-100" width="200" height="200" fill="#a8743f"/>
+           <circle class="face-c" r="96"/>`;
+  for (let i = 0; i < 60; i++) {
+    const a = i * Math.PI / 30, b = i % 5 === 0, r1 = b ? 80 : 86;
+    s += `<line class="tick${b ? " b" : ""}" x1="${(Math.sin(a)*r1).toFixed(1)}" y1="${(-Math.cos(a)*r1).toFixed(1)}" x2="${(Math.sin(a)*93).toFixed(1)}" y2="${(-Math.cos(a)*93).toFixed(1)}"/>`;
+  }
+  for (let n = 1; n <= 12; n++) {
+    const a = n * Math.PI / 6;
+    s += `<text class="num" x="${(Math.sin(a)*66).toFixed(1)}" y="${(-Math.cos(a)*66).toFixed(1)}">${n}</text>`;
+    // 分の めもり（ヒント）：5, 10, … 60
+    s += `<text class="mnum" x="${(Math.sin(a)*102).toFixed(1)}" y="${(-Math.cos(a)*102).toFixed(1)}">${n * 5}</text>`;
+  }
+  if (ghost !== null) {   // まちがえたとき：正しい はりを うすく 重ねる
+    const g = handAngles(ghost);
+    s += `<g class="ghost"><line class="hh" x1="0" y1="0" x2="0" y2="-46" transform="rotate(${g.hour})"/>
+          <line class="mh" x1="0" y1="0" x2="0" y2="-78" transform="rotate(${g.min})"/></g>`;
+  }
+  const a = handAngles(t);
+  s += `<line class="hh" x1="0" y1="0" x2="0" y2="-46" transform="rotate(${a.hour})"/>
+        <line class="mh" x1="0" y1="0" x2="0" y2="-78" transform="rotate(${a.min})"/>
+        <rect class="cap" x="-6" y="-6" width="12" height="12"/>`;
+  svg.innerHTML = s;
+  wrap.appendChild(svg);
+  if (sky) {
+    const lab = document.createElement("div");
+    lab.className = "lab"; lab.innerHTML = label || skyOf(hm(t).h24).label;
+    wrap.appendChild(lab);
+  }
+  return wrap;
+}
+
+// 時計の はりを なめらかに うごかす（はりを あわせよう 用）
+function setHands(svg, t) {
+  const a = handAngles(t);
+  const hands = svg.querySelectorAll(":scope > .hh, :scope > .mh");
+  hands[0].setAttribute("transform", `rotate(${a.hour})`);
+  hands[1].setAttribute("transform", `rotate(${a.min})`);
+}
+let anim = null;
+function animateHands(svg, from, to, ms = 280) {
+  if (anim) cancelAnimationFrame(anim);
+  const t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+    setHands(svg, from + (to - from) * e);
+    if (k < 1) anim = requestAnimationFrame(step); else anim = null;
+  };
+  anim = requestAnimationFrame(step);
+}
+
+// ============================================================
+// 問題づくり
+// ============================================================
+// レベルに あった「分」を えらぶ
+function pickMinute(level) {
+  if (level === 1) return pick([0, 30]);
+  if (level === 2) return rnd(12) * 5;
+  return rnd(60);
+}
+function randTime(level, h24) { return (h24 ?? rnd(24)) * 60 + pickMinute(level); }
+
+// ① なん時？ のまちがい選択肢（子どもが よくする まちがいを 入れる）
+function readChoices(t) {
+  const { h24, m } = hm(t), h = h12(h24), base = h24 - (h24 % 12);   // base: 同じ午前・午後の0時
+  const cands = [];
+  if (m >= 30) cands.push(base * 60 + (h % 12 + 1) * 60 + m);            // 短い はりの つぎの 数を よんだ
+  if (m % 5 === 0 && m > 0 && m / 5 <= 12) cands.push(base * 60 + (h % 12) * 60 + m / 5);  // 長い はりの 数字を そのまま「分」に
+  if (m % 5 === 0 && m > 0) cands.push(base * 60 + ((m / 5) % 12) * 60 + (h % 12) * 5);   // 長い はりと 短い はりを 反対に
+  cands.push(t + 60, t - 60, t + 5, t - 5, t + 30, t + 10, t - 10, t + 1);
+  return uniqueChoices(t, cands, 720);
+}
+// 正解＋まちがい3つ（同じ時こくに見えるものは のぞく）
+function uniqueChoices(t, cands, wrap) {
+  const key = x => mod(x, wrap);
+  const seen = new Set([key(t)]), out = [t];
+  for (const c of cands) { if (out.length >= 4) break; if (!seen.has(key(c))) { seen.add(key(c)); out.push(c); } }
+  while (out.length < 4) { const c = t + (rnd(23) - 11) * 5; if (c > 0 && !seen.has(key(c))) { seen.add(key(c)); out.push(c); } }
+  return shuffle(out);
+}
+
+// ③ なん分後？ の問題
+function makeCalc(level) {
+  const types = level === 1 ? ["after", "after", "ampm"] : ["after", "before", "between", "ampm"];
+  const type = pick(types);
+  if (type === "ampm") {
+    // 午前 ○時 から 午後 ○時 まで（正午を またぐ）
+    const s = (8 + rnd(4)) * 60 + (level === 3 ? pick([0, 30]) : 0);
+    const e = (13 + rnd(5)) * 60 + (level === 3 ? pick([0, 30]) : 0);
+    const ans = e - s;
+    const wrong = [ans - 60, ans + 60, Math.abs(h12(hm(e).h24) * 60 - h12(hm(s).h24) * 60), ans + 30, ans - 30, ans + 120];
+    return { type, s, e, ans, choices: uniqueChoices(ans, wrong.filter(x => x > 0), 100000), dur: true };
+  }
+  let s, add;
+  if (level === 1) { s = randTime(1, 6 + rnd(14)); add = pick([30, 60]); }
+  else if (level === 2) { s = (6 + rnd(14)) * 60 + rnd(12) * 5; add = (2 + rnd(9)) * 5; }   // 10〜50分
+  else { s = (6 + rnd(14)) * 60 + rnd(60); add = pick([5 + rnd(55), 60 + rnd(50)]); }
+  if (type === "between") {
+    const e = s + add;
+    const wrong = [add + 10, add - 10, add + 5, add - 5, add + 60, add - 1, add + 1];
+    return { type, s, e, ans: add, choices: uniqueChoices(add, wrong.filter(x => x > 0), 100000), dur: true };
+  }
+  const ans = type === "after" ? s + add : s - add;
+  // よくある まちがい：時を くり上げ（くり下げ）わすれ ±60分、数え まちがい ±5・±10
+  const sign = type === "after" ? 1 : -1;
+  const wrong = [ans - sign * 60, ans + sign * 60, ans + 10, ans - 10, ans + 5, ans - 5, ans + 1];
+  return { type, s, add, ans, choices: uniqueChoices(ans, wrong, 1440), dur: false };
+}
+
+// 10問ぶん つくる（同じ問題が かさならないように）
+function makeQuestions(mode, level) {
+  const qs = [], seen = new Set();
+  let guard = 0;
+  while (qs.length < QUESTIONS && guard++ < 500) {
+    let q;
+    if (mode === "read") { const t = randTime(level); q = { t, choices: readChoices(t) }; q.key = mod(t, 720); }
+    else if (mode === "set") { const t = randTime(level); q = { t, key: mod(t, 720) }; }
+    else { q = makeCalc(level); q.key = `${q.type}:${q.s}:${q.ans}`; }
+    if (seen.has(q.key)) continue;
+    seen.add(q.key); qs.push(q);
+  }
+  return qs;
+}
+
+// ============================================================
+// メニュー
+// ============================================================
+let mode = "read", level = data().kazu.tokei.level || 1;
+function renderMenu() {
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("sel", b.dataset.mode === mode));
+  const box = $("levels"); box.innerHTML = "";
+  LEVELS.forEach(l => {
+    const b = document.createElement("button");
+    b.className = "btn" + (level === l.v ? " sel" : "");
+    b.innerHTML = l.label.replace("分", R("分","ふん")) + `<br><small style="font-weight:normal">${l.note.replace(/時/g, R("時","じ")).replace(/分/g, R("分","ふん"))}</small>`;
+    b.onclick = () => { level = l.v; const d = data(); d.kazu.tokei.level = level; save(d); renderMenu(); };
+    box.appendChild(b);
+  });
+  const best = data().kazu.tokei.best;
+  $("best").innerHTML = "🏅 ベスト：" + ["read", "set", "calc"].map(m =>
+    `${MODE_NAME[m].replace("時", R("時","じ")).replace("分後", R("分","ぷん") + R("後","ご"))} ` +
+    LEVELS.map(l => best[`${m}:${l.v}`] ?? "－").join("／")
+  ).join("　｜　") + `<br><small>（ちょうど・はん／5${R("分","ふん")}／1${R("分","ぷん")} の じゅん。10もんで なんもん せいかいしたか）</small>`;
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; renderMenu(); });
+
+// ============================================================
+// クイズの すすめかた
+// ============================================================
+let qs = [], qi = 0, score = 0, earned = 0, locked = false, cur = null, setT = 0, setFrom = 0, showMin = false;
+let roundId = 0;   // やめる・やりなおしで ふえる。前の回の「つぎへ」の よやくを むこうに する（レビューC3）
+
+function startQuiz() {
+  roundId++;
+  qs = makeQuestions(mode, level); qi = 0; score = 0; earned = 0; showMin = false;
+  $("menu").classList.add("hidden"); $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  showQ();
+}
+
+function showQ() {
+  cur = qs[qi]; locked = false;
+  $("qnum").textContent = `もんだい ${qi + 1} / ${qs.length}`;
+  $("explain").classList.add("hidden"); $("explain").innerHTML = "";
+  $("qbox").classList.remove("okflash", "ngflash");
+  $("qbox").querySelectorAll(".plus").forEach(x => x.remove());
+  $("quiz").classList.remove("explaining");
+  $("hint").classList.toggle("sel", showMin);
+  const clocks = $("clocks"), qtext = $("qtext"), ans = $("answer");
+  clocks.innerHTML = ""; ans.innerHTML = "";
+
+  if (mode === "read") {
+    clocks.appendChild(makeClock({ t: cur.t, showMin }));
+    qtext.innerHTML = `この とけいは<br>なん${R("時","じ")} なん${R("分","ぷん")}？`;
+    renderChoices(cur.choices.map(c => ({ v: c, html: fmtTime(c) })), cur.t, 720);
+  }
+  else if (mode === "set") {
+    // はじめの はりは、こたえと ちがう 時こく
+    do { setT = randTime(level, hm(cur.t).h24 < 12 ? rnd(12) : 12 + rnd(12)); } while (mod(setT, 720) === mod(cur.t, 720));
+    setFrom = setT;
+    clocks.appendChild(makeClock({ t: setT, showMin, label: skyOf(hm(cur.t).h24).label }));
+    qtext.innerHTML = `はりを うごかして<br><span class="tgt">${fmtTime(cur.t)}</span><br>に しよう`;
+    renderMovers();
+  }
+  else {
+    renderCalc();
+  }
+}
+
+// ③ の 問題文と 時計
+function renderCalc() {
+  const q = cur, clocks = $("clocks"), qtext = $("qtext");
+  if (q.type === "after" || q.type === "before") {
+    clocks.appendChild(makeClock({ t: q.s, showMin }));
+    qtext.innerHTML = `いまは <b>${fmtTime(q.s)}</b><br><span class="tgt">${fmtDur(q.add)}${q.type === "after" ? R("後","ご") : R("前","まえ")}</span> は<br>なん${R("時","じ")} なん${R("分","ぷん")}？`;
+    renderChoices(q.choices.map(c => ({ v: c, html: fmtTime(c) })), q.ans, 720);
+  } else if (q.type === "between") {
+    clocks.appendChild(makeClock({ t: q.s, small: true, showMin, label: "はじめ" }));
+    clocks.appendChild(makeClock({ t: q.e, small: true, showMin, label: "おわり" }));
+    qtext.innerHTML = `はじめから おわりまで<br>なん${R("分","ぷん")}？`;
+    renderChoices(q.choices.map(c => ({ v: c, html: fmtDur(c) })), q.ans, 100000);
+  } else {
+    clocks.appendChild(makeClock({ t: q.s, small: true, showMin, label: fmtTime(q.s, true) }));
+    clocks.appendChild(makeClock({ t: q.e, small: true, showMin, label: fmtTime(q.e, true) }));
+    qtext.innerHTML = `<b>${fmtTime(q.s, true)}</b> から<br><b>${fmtTime(q.e, true)}</b> まで<br>なん${R("時間","じかん")}？`;
+    renderChoices(q.choices.map(c => ({ v: c, html: fmtDur(c) })), q.ans, 100000);
+  }
+}
+
+// 4択の ボタン
+function renderChoices(list, correct, wrap) {
+  const box = document.createElement("div"); box.className = "choices";
+  list.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.innerHTML = c.html; b.dataset.i = i + 1;
+    b.onclick = () => answer(mod(c.v, wrap) === mod(correct, wrap), b);
+    box.appendChild(b);
+  });
+  $("answer").appendChild(box);
+}
+
+// ② はりを うごかす ボタン（レベルで ボタンが かわる）
+function renderMovers() {
+  const steps = level === 1 ? [[-60, "h"], [60, "h"], [-30, "m"], [30, "m"]]
+              : level === 2 ? [[-60, "h"], [60, "h"], [-5, "m"], [5, "m"]]
+              : [[-5, "m"], [5, "m"], [-1, "m"], [1, "m"]];
+  const box = document.createElement("div"); box.className = "movers";
+  steps.forEach(([d, k]) => {
+    const b = document.createElement("button");
+    b.className = "btn " + k;
+    b.innerHTML = (d > 0 ? "▶ ＋" : "◀ －") + (k === "h" ? "1" + R("時間","じかん") : Math.abs(d) + R("分", funYomi(Math.abs(d))));
+    b.onclick = () => moveHands(d);
+    box.appendChild(b);
+  });
+  if (level === 3) {   // 1分ごとでは 時間ボタンも 2行目に
+    [[-60, "h"], [60, "h"]].forEach(([d]) => {
+      const b = document.createElement("button");
+      b.className = "btn h"; b.style.gridColumn = "span 2";
+      b.innerHTML = (d > 0 ? "▶ ＋" : "◀ －") + "1" + R("時間","じかん");
+      b.onclick = () => moveHands(d); box.appendChild(b);
+    });
+  }
+  const ok = document.createElement("button");
+  ok.className = "btn ok"; ok.id = "setok"; ok.textContent = "これで OK！";
+  ok.onclick = () => answer(mod(setT, 720) === mod(cur.t, 720), ok);
+  box.appendChild(ok);
+  $("answer").appendChild(box);
+}
+function moveHands(d) {
+  if (locked) return;
+  const svg = $("clocks").querySelector("svg");
+  const from = setT; setT += d;
+  animateHands(svg, from, setT);
+  beep(SND_TICK);
+}
+
+// こたえあわせ
+let chosenHtml = "";
+function answer(ok, btn) {
+  if (locked) return; locked = true;
+  chosenHtml = (btn && mode !== "set") ? btn.innerHTML : "";
+  const qb = $("qbox");
+  if (ok) {
+    score++; earned++;
+    const d = data(); d.blocks += 1; save(d); showTotal();
+    qb.classList.add("okflash"); beep(SND_OK);
+    if (btn && mode !== "set") btn.classList.add("right");
+    const p = document.createElement("div"); p.className = "plus"; p.textContent = "+1🧱 " + pick(PRAISE); qb.appendChild(p);
+    const rid = roundId;
+    setTimeout(() => { if (rid === roundId) next(); }, 1000);
+  } else {
+    qb.classList.add("ngflash", "shake"); beep(SND_NG);
+    setTimeout(() => qb.classList.remove("shake"), 450);
+    if (btn && mode !== "set") btn.classList.add("wrong");
+    document.querySelectorAll(".choices .btn").forEach(b => b.disabled = true);
+    document.querySelectorAll(".movers .btn").forEach(b => b.disabled = true);
+    showExplain();
+  }
+}
+
+// まちがえたときの かいせつ（自動で すすまない）
+function showExplain() {
+  const ex = $("explain"); ex.innerHTML = ""; ex.classList.remove("hidden");
+  $("quiz").classList.add("explaining");
+  const q = cur;
+  $("answer").innerHTML = "";
+  if (mode === "read" || mode === "set") {
+    const t = q.t, { h24, m } = hm(t), h = h12(h24), nextH = h % 12 + 1;
+    // 上の時計：分の めもりを出す。はりを あわせよう は「こい はり＝じぶん／うすい はり＝せいかい」
+    const clocks = $("clocks"); clocks.innerHTML = "";
+    clocks.appendChild(mode === "set"
+      ? makeClock({ t: setT, ghost: t, showMin: true, label: skyOf(h24).label })
+      : makeClock({ t, showMin: true }));
+    const row = document.createElement("div"); row.className = "row";
+    const txt = document.createElement("div");
+    const hourTxt = m === 0 ? `<b class="h">${h}</b> を さしている → <b class="h">${h}${R("時","じ")}</b>`
+                            : `<b class="h">${h}</b> と <b class="h">${nextH}</b> の あいだ → <b class="h">${h}${R("時","じ")}</b>（${nextH}${R("時","じ")}の まえ）`;
+    let minTxt;
+    if (m === 0) minTxt = `<b class="m">12</b> を さしている → <b class="m">ちょうど</b>`;
+    else if (m % 5 === 0) minTxt = `<b class="m">${m / 5}</b> を さしている → 5、10、15…と 5とびで かぞえて <b class="m">${m}${R("分", funYomi(m))}</b>`;
+    else { const b5 = m - m % 5; minTxt = `<b class="m">${b5 ? b5 : "12（0）"}${b5 ? R("分", funYomi(b5)) : ""}</b> から 小さい めもり ${m % 5}つ → <b class="m">${m}${R("分", funYomi(m))}</b>`; }
+    txt.innerHTML = `こたえは <b style="font-size:1.4em">${fmtTime(t)}</b>` +
+      (chosenHtml ? `　<small>（えらんだのは ${chosenHtml}）</small>` : "") + `<br>
+      ${R("短","みじか")}い はり（${R("時","じ")}）：${hourTxt}<br>
+      ${R("長","なが")}い はり（${R("分","ふん")}）：${minTxt}` +
+      (mode === "set" ? `<br><small>うすい はりが ${R("正","ただ")}しい いち。こい はりが あなたの こたえ（${fmtTime(setT)}）</small>` : "");
+    row.appendChild(txt); ex.appendChild(row);
+  } else {
+    ex.innerHTML = calcExplain(q);
+  }
+  const nb = document.createElement("button");
+  nb.className = "btn next"; nb.id = "next"; nb.textContent = "つぎへ ▶";
+  nb.onclick = next; ex.appendChild(nb);
+  nb.focus({ preventScroll: true });
+  ex.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ③ の かいせつ：数直線（ちょうどの時こくで 区切って たす）
+function calcExplain(q) {
+  const from = q.type === "before" ? q.ans : q.s;
+  const to = q.type === "before" ? q.s : (q.type === "after" ? q.ans : q.e);
+  const ampm = q.type === "ampm";
+  // 区切り：ちょうどの時こく（長いときは 正午だけ）
+  let marks = [];
+  if (ampm) marks = [720];
+  else for (let x = Math.ceil((from + 1) / 60) * 60; x < to; x += 60) marks.push(x);
+  const pts = [from, ...marks, to], total = to - from;
+  const W = 640, L = 50, Rr = 590, X = v => L + (v - from) / total * (Rr - L);
+  let svg = `<svg class="line" viewBox="0 20 ${W} 112"><line x1="${L}" y1="80" x2="${Rr}" y2="80" stroke="#0b1a10" stroke-width="4"/>`;
+  const parts = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = X(pts[i]), b = X(pts[i + 1]), mid = (a + b) / 2, len = pts[i + 1] - pts[i];
+    parts.push(len);
+    svg += `<path d="M${a} 76 Q${mid} ${30} ${b} 76" fill="none" stroke="#1d5fbf" stroke-width="3"/>
+            <text x="${mid}" y="44" font-size="17" fill="#1d5fbf">${plainDur(len)}</text>`;
+  }
+  pts.forEach((p, i) => {
+    const x = X(p), lab = (ampm ? (p === 720 ? "しょうご" : (p < 720 ? "ごぜん" : "ごご") + plainTime(p)) : plainTime(p));
+    svg += `<rect x="${x - 5}" y="75" width="10" height="10" fill="${i === 0 || i === pts.length - 1 ? "#c0392b" : "#0b1a10"}"/>
+            <text x="${x}" y="${108 + (i % 2) * 18}" font-size="15">${lab}</text>`;
+  });
+  svg += `</svg>`;
+  const sum = parts.map(fmtDur).join(" ＋ ") + " ＝ " + fmtDur(total);
+  let head;
+  if (q.type === "after") head = `${fmtTime(q.s)} の ${fmtDur(q.add)}${R("後","ご")} は <b style="font-size:1.3em">${fmtTime(q.ans)}</b>`;
+  else if (q.type === "before") head = `${fmtTime(q.s)} の ${fmtDur(q.add)}${R("前","まえ")} は <b style="font-size:1.3em">${fmtTime(q.ans)}</b>`;
+  else head = `こたえは <b style="font-size:1.3em">${fmtDur(q.ans)}</b>`;
+  const tip = ampm ? `${R("正午","しょうご")}（ひるの 12${R("時","じ")}）で ${R("区切","くぎ")}って たそう`
+                   : `ちょうどの ${R("時","じ")}こくで ${R("区切","くぎ")}って たそう。1${R("時間","じかん")}＝60${R("分","ぷん")}`;
+  // 区切りが ないときは「40分＝40分」のような 式と コツは 出さない
+  const extra = parts.length > 1 ? `<b>${sum}</b>　<span style="font-size:.9em">${tip}</span>` : "";
+  return `<div style="text-align:center">${head}</div>${svg}<div style="text-align:center">${extra}${chosenHtml ? `<br><small>えらんだのは ${chosenHtml}</small>` : ""}</div>`;
+}
+// 数直線用（SVGの中は ふりがなが つけられないので ひらがな）
+function plainTime(t) { const { h24, m } = hm(t); return h12(h24) + "じ" + (m ? m + funYomi(m) : ""); }
+function plainDur(n) { const h = Math.floor(n / 60), m = n % 60; return (h ? h + "じかん" : "") + (m ? m + funYomi(m) : ""); }
+
+function next() {
+  qi++;
+  if (qi >= qs.length) finish(); else showQ();
+}
+
+// けっか
+function finish() {
+  $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+  const d = data(), key = `${mode}:${level}`;
+  let bonus = 0, newBest = false;
+  if (score === qs.length) { bonus = BONUS_PERFECT; d.blocks += bonus; earned += bonus; }
+  if ((d.kazu.tokei.best[key] ?? -1) < score) { d.kazu.tokei.best[key] = score; newBest = true; }
+  save(d); showTotal();
+  beep(SND_END);
+  $("rscore").textContent = `${score} / ${qs.length} もん せいかい`;
+  $("rdetail").innerHTML = (bonus ? `ぜんもん せいかい ボーナス +${bonus}🧱<br>` : "") + (newBest ? "🏅 ベスト きろく！<br>" : "") +
+    `もらった ブロック：<b>${earned}こ</b>（ぜんぶで ${d.blocks}こ）`;
+  $("rsay").textContent = score === qs.length ? "かんぺき！ とけいマスターだね！" : score >= 7 ? "いいかんじ！ もう ちょっとで ぜんもん せいかい！" : "まちがえた ところは かいせつを みて もういちど！";
+}
+
+// ============================================================
+// ボタン・キーボード
+// ============================================================
+$("start").onclick = startQuiz;
+$("again").onclick = startQuiz;
+$("tomenu").onclick = () => { $("result").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
+$("quit").onclick = () => { roundId++; $("quiz").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
+$("hint").onclick = () => {
+  showMin = !showMin; $("hint").classList.toggle("sel", showMin);
+  document.querySelectorAll("#clocks svg.clock").forEach(s => s.classList.toggle("showmin", showMin));
+};
+const sndBtn = $("snd");
+sndBtn.textContent = soundOn ? "🔊" : "🔇";
+sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.textContent = soundOn ? "🔊" : "🔇"; const d = load(); d.sound = soundOn; save(d); };
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hidden")) return;
+  if (!$("explain").classList.contains("hidden")) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } return; }
+  if (mode !== "set" && /^[1-4]$/.test(e.key)) document.querySelector(`.choices .btn[data-i="${e.key}"]`)?.click();
+  if (mode === "set") {
+    const big = level === 3 ? 5 : level === 2 ? 5 : 30;
+    if (e.key === "ArrowRight") moveHands(level === 3 ? 1 : big);
+    if (e.key === "ArrowLeft") moveHands(level === 3 ? -1 : -big);
+    if (e.key === "ArrowUp") moveHands(60);
+    if (e.key === "ArrowDown") moveHands(-60);
+    if (e.key === "Enter") $("setok")?.click();
+  }
+});
+
+showTotal();
+renderMenu();
+</script>
+</body>
+</html>

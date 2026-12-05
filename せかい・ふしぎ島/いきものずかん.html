@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いきものずかん</title>
+<style>
+  :root { --bg:#3b2a1a; --panel:#f4e3b5; --ink:#0b1a10; --ok:#5cb85c; --ng:#e05d5d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body {
+    margin:0; color:#fff;
+    background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+    font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;
+  }
+  rt { font-size:.55em; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; background:rgba(0,0,0,.3); }
+  header a { color:#fff; text-decoration:none; border:2px solid #fff; padding:6px 10px; min-height:44px; display:inline-flex; align-items:center; }
+  .total { font-size:1.2rem; font-weight:bold; white-space:nowrap; }
+  main { max-width:800px; margin:auto; padding:12px; }
+  h1 { text-align:center; margin:0 0 10px; font-size:clamp(1.5rem,5vw,2rem); text-shadow:3px 3px #000; }
+  h2 { margin:0; font-size:1.3rem; }
+  .blk { box-shadow:inset -3px -3px rgba(0,0,0,.28), inset 3px 3px rgba(255,255,255,.28); }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:12px; }
+  .btn {
+    font:inherit; font-weight:bold; font-size:1.05rem; color:var(--ink); background:#fff;
+    border:3px solid var(--ink); padding:8px 10px; min-height:48px;
+    box-shadow:0 4px var(--ink); cursor:pointer; touch-action:manipulation;
+  }
+  .btn:active:not([aria-disabled="true"]) { transform:translateY(3px); box-shadow:0 1px var(--ink); }
+  :focus-visible { outline:3px solid #005998; outline-offset:3px; }
+  header a:focus-visible { outline-color:#ffd24d; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .menu { margin:12px 0 4px; }
+  .menu .btn { min-height:68px; text-align:left; }
+  .menu small { display:block; margin-top:4px; font-weight:normal; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+  .toolbar .btn { min-height:44px; font-size:.95rem; }
+  .mode-name { font-weight:bold; }
+  .question { text-align:center; margin:6px 0 10px; }
+  .neg { color:#9a1723; text-decoration:underline; }
+  .animal { display:flex; flex-direction:column; align-items:center; gap:2px; line-height:1.25; font-weight:bold; }
+  .emoji { font-family:"Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif; font-size:80px; line-height:1.1; }
+  .subject { margin-bottom:8px; }
+  .answers .btn { position:relative; padding:4px 6px 4px 28px; min-height:51px; line-height:1.85; }
+  .answers .answer-label { display:block; }
+  .word { display:inline-block; white-space:nowrap; }
+  .answers.group-answers { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .answers.group-answers .btn { min-height:48px; }
+  .answers.group-answers + .feedback { margin-top:6px; }
+  @media (max-width:579px) { .answers.group-answers { grid-template-columns:1fr; } }
+  .answers .animal { line-height:1.85; }
+  .status-mark { position:absolute; top:50%; left:3px; transform:translateY(-50%); width:20px; line-height:1; font-size:1.25rem; }
+  .answers .btn[aria-disabled="true"] { cursor:default; }
+  .feedback { margin-top:10px; padding:7px 9px; background:#fff8e4; border:2px solid var(--ink); }
+  .feedback p { margin:3px 0 0; line-height:1.5; }
+  .btn.correct { background:#b6ea9d; border-color:#286628; }
+  .btn.incorrect { background:#f8cccc; border-color:#a22e2e; }
+  .next { display:block; margin:8px 0 4px auto; min-width:130px; background:#ffd24d; }
+  .album { display:grid; grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:11px; margin-top:10px; }
+  .album .btn { padding:4px; min-height:116px; }
+  .album .locked { background:#ded8ca; }
+  .album-detail { text-align:center; }
+  .album-detail dl { display:grid; grid-template-columns:auto auto; gap:4px 16px; justify-content:center; }
+  .album-detail dd { margin:0; text-align:left; }
+  .result { text-align:center; }
+  .result .grid { margin:12px 0 4px; }
+  @media (min-width:580px) {
+    .answers { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  }
+  @media (max-width:400px) {
+    main { padding:8px; }
+    .panel { padding:8px; }
+  }
+
+/* T25 G2: 共通の音スイッチ */
+header #snd{font:inherit;color:#fff;background:none;border:2px solid #fff;min-width:44px;min-height:44px;padding:6px 10px;flex-shrink:0;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+<button id="snd" aria-label="おとを きりかえる">🔊</button></header>
+<main>
+  <h1>いきものずかん</h1>
+  <section class="panel" id="home">
+    <h2 tabindex="-1">どれで あそぶ？</h2>
+    <div class="menu grid">
+      <button class="btn" data-mode="group">🔍 なかまわけ<small>どの なかまかな？</small></button>
+      <button class="btn" data-mode="odd">❌ なかまはずれ<small>ちがう なかまを さがそう</small></button>
+      <button class="btn" data-mode="traits">🦵 とくちょうクイズ<small>あしの <ruby>数<rt>かず</rt></ruby>・うまれかた</small></button>
+      <button class="btn" id="openAlbum">📖 ずかん<small id="albumProgress"></small></button>
+    </div>
+  </section>
+  <section class="panel" id="difficulty" hidden>
+    <div class="toolbar">
+      <button class="btn" data-home>← もどる</button>
+      <span id="modeLabel" class="mode-name"></span>
+    </div>
+    <h2 tabindex="-1">むずかしさを えらぼう</h2>
+    <div id="levels" class="menu grid"></div>
+  </section>
+  <section class="panel" id="quiz" hidden>
+    <div class="toolbar">
+      <button class="btn" id="quitQuiz">← もどる</button>
+      <span id="questionCount"></span>
+    </div>
+    <h2 class="question" id="prompt" tabindex="-1"></h2>
+    <div id="subject" class="subject" hidden></div>
+    <div id="answers" class="grid answers"></div>
+    <div id="feedback" class="feedback" hidden>
+      <strong id="verdict" tabindex="-1"></strong>
+      <p id="note"></p>
+    </div>
+    <button class="btn next" id="next" hidden>つぎへ</button>
+  </section>
+  <section class="panel result" id="result" hidden>
+    <h2 tabindex="-1">おしまい！</h2>
+    <p id="resultScore"></p>
+    <p id="resultBest"></p>
+    <p id="resultReward"></p>
+    <div class="grid">
+      <button class="btn" id="again">もう 1<ruby>回<rt>かい</rt></ruby></button>
+      <button class="btn" data-home>ホーム</button>
+    </div>
+  </section>
+  <section class="panel" id="album" hidden>
+    <div class="toolbar">
+      <button class="btn" data-home>← もどる</button>
+      <h2 tabindex="-1" id="albumCount"></h2>
+    </div>
+    <p>クイズで あてたいきものが ずかんに のるよ。</p>
+    <div id="albumCards" class="album"></div>
+  </section>
+  <section class="panel" id="detail" hidden>
+    <div class="toolbar"><button class="btn" id="backAlbum">← ずかん</button></div>
+    <h2 tabindex="-1" id="detailName" class="album-detail"></h2>
+    <div id="detailBody" class="album-detail"></div>
+  </section>
+</main>
+<script>
+// ===== いきものデータ =====
+// あしはおとなで数える。null は答えが種類や数え方で変わるため、該当する出題から外す。
+const ANIMALS = [
+  ["dog","イヌ","🐕","mammal",4,"baby",1,"イヌは [赤/あか]ちゃんに おっぱいを あげて そだてるよ。"],
+  ["cat","ネコ","🐈","mammal",4,"baby",1,"ネコは [4本/よんほん]の あしで しずかに あるけるよ。"],
+  ["lion","ライオン","🦁","mammal",4,"baby",1,"ライオンの [赤/あか]ちゃんは おっぱいを のんで そだつよ。"],
+  ["elephant","ゾウ","🐘","mammal",4,"baby",1,"ゾウは [長/なが]い はなで ものを つかめるよ。"],
+  ["giraffe","キリン","🦒","mammal",4,"baby",1,"キリンは [長/なが]い くびで [高/たか]い [木/き]の はを たべるよ。"],
+  ["panda","パンダ","🐼","mammal",4,"baby",1,"パンダは クマの なかまで、タケを よく たべるよ。"],
+  ["horse","ウマ","🐎","mammal",4,"baby",1,"ウマは [4本/よんほん]の あしで はしるよ。"],
+  ["cow","ウシ","🐄","mammal",4,"baby",1,"ウシの [赤/あか]ちゃんは おっぱいを のむよ。"],
+  ["monkey","サル","🐒","mammal",null,"baby",1,"サルの [赤/あか]ちゃんも おっぱいで そだつよ。"],
+  ["rabbit","ウサギ","🐇","mammal",4,"baby",1,"ウサギは うしろあしで じめんを けって はねるよ。"],
+  ["bear","クマ","🐻","mammal",4,"baby",1,"クマの [赤/あか]ちゃんは おっぱいで そだつよ。"],
+  ["tiger","トラ","🐅","mammal",4,"baby",1,"トラは ネコの なかまで、するどい つめが あるよ。"],
+  ["mouse","ネズミ","🐁","mammal",4,"baby",1,"ネズミは [前/まえ]ばが のびつづけるよ。"],
+  ["kangaroo","カンガルー","🦘","mammal",null,"baby",2,"カンガルーの [赤/あか]ちゃんは おなかの ふくろで そだつよ。"],
+  ["whale","クジラ","🐋","mammal",0,"baby",2,"クジラは うみに すむけど、[赤/あか]ちゃんを おっぱいで そだてるよ。",true],
+  ["dolphin","イルカ","🐬","mammal",0,"baby",2,"イルカは ひれで およぎ、[赤/あか]ちゃんを おっぱいで そだてるよ。",true],
+  ["bat","コウモリ","🦇","mammal",null,"baby",2,"コウモリは とべるけど、[赤/あか]ちゃんを おっぱいで そだてるよ。",true],
+  ["chicken","ニワトリ","🐔","bird",2,"egg",1,"ニワトリは たまごを あたためて ひなを かえすよ。"],
+  ["eagle","ワシ","🦅","bird",2,"egg",2,"ワシは つばさを ひろげて [空/そら]を とぶよ。"],
+  ["owl","フクロウ","🦉","bird",2,"egg",1,"フクロウは はねの ついた つばさで とぶよ。"],
+  ["duck","アヒル","🦆","bird",2,"egg",1,"アヒルは あしの みずかきで [水/みず]を かいて およぐよ。"],
+  ["pigeon","ハト","🕊️","bird",2,"egg",1,"ハトには はねの ついた つばさと [2本/にほん]の あしが あるよ。"],
+  ["flamingo","フラミンゴ","🦩","bird",2,"egg",2,"フラミンゴは [長/なが]い あしが [2本/にほん] あるよ。"],
+  ["parrot","オウム","🦜","bird",2,"egg",2,"オウムは まがった くちばしを [上/じょう][手/ず]に つかうよ。"],
+  ["swan","ハクチョウ","🦢","bird",2,"egg",2,"ハクチョウの あしには [水/みず]を かく みずかきが あるよ。"],
+  ["penguin","ペンギン","🐧","bird",2,"egg",2,"ペンギンは [空/そら]を とべないけど、はねが あり、たまごを うむ とりだよ。",true],
+  ["shark","サメ","🦈","fish",0,null,2,"サメは えらで いきを する さかな。たまごを うむ サメも いるよ。",true],
+  ["puffer","フグ","🐡","fish",0,null,1,"フグの なかまには、からだを ふくらませる ものが いるよ。"],
+  ["clownfish","クマノミ","🐠","fish",0,"egg",1,"クマノミは イソギンチャクの そばで くらす さかなだよ。"],
+  ["goldfish","キンギョ","🐟","fish",0,"egg",1,"キンギョは えらで いきを して、ひれで およぐよ。"],
+  ["snake","ヘビ","🐍","reptile",0,null,2,"ヘビは あしが [0本/ぜろほん]で、からだを くねらせて すすむよ。",true],
+  ["crocodile","ワニ","🐊","reptile",4,"egg",2,"ワニは [水/みず]の [中/なか]も およぐけど、りくに たまごを うむよ。",true],
+  ["turtle","カメ","🐢","reptile",null,"egg",2,"カメは こうらが あって、たまごを うむ はちゅうるいだよ。"],
+  ["lizard","トカゲ","🦎","reptile",null,null,2,"トカゲは うろこが ある はちゅうるいだよ。"],
+  ["frog","カエル","🐸","amphibian",null,null,2,"カエルの なかまには、オタマジャクシから すがたが かわるものが いるよ。"],
+  ["butterfly","チョウ","🦋","insect",6,"egg",1,"チョウの おとなは、むねに あしが [6本/ろっぽん] あるよ。"],
+  ["bee","ハチ","🐝","insect",6,"egg",1,"ハチは あしが [6本/ろっぽん]の こんちゅうだよ。"],
+  ["ant","アリ","🐜","insect",6,"egg",1,"アリの はたらきアリは、はねが なくても あしが [6本/ろっぽん]の こんちゅうだよ。"],
+  ["ladybug","テントウムシ","🐞","insect",6,"egg",1,"テントウムシの おとなは あしが [6本/ろっぽん] あるよ。"],
+  ["beetle","カブトムシ","🪲","insect",6,"egg",1,"カブトムシは かたい はねと [6本/ろっぽん]の あしを もつよ。"],
+  ["cricket","コオロギ","🦗","insect",6,"egg",1,"コオロギは [6本/ろっぽん]の あしが あり、うしろあしで ジャンプするよ。"],
+  ["mosquito","カ","🦟","insect",6,"egg",2,"カの おとなには あしが [6本/ろっぽん] あるよ。"],
+  ["fly","ハエ","🪰","insect",6,null,2,"ハエには 1くみの とぶ はねと、[6本/ろっぽん]の あしが あるよ。"],
+  ["spider","クモ","🕷️","other",8,"egg",2,"クモの あしは [8本/はっぽん]。[6本/ろっぽん]の こんちゅうとは ちがうよ。",true],
+  ["scorpion","サソリ","🦂","other",8,"baby",3,"サソリの あしは [8本/はっぽん]。はさみは あしに かぞえないよ。",true],
+  ["snail","カタツムリ","🐌","other",null,null,1,"カタツムリは おなかがわを [使/つか]って はいすすむよ。",true],
+  ["worm","ミミズ","🪱","other",0,null,3,"ミミズは あしが なく、からだを のばしたり ちぢめたりして すすむよ。",true],
+  ["octopus","タコ","🐙","other",null,"egg",3,"タコには [8本/はっぽん]の うでが あり、きゅうばんで ものを つかむよ。",true],
+  ["squid","イカ","🦑","other",null,"egg",3,"イカは [8本/はっぽん]の うでと、えものを つかまえる [長/なが]い うでが [2本/にほん] あるよ。"],
+  ["crab","カニ","🦀","other",null,"egg",3,"カニの はさみは、いちばん [前/まえ]の あしの さきに あるよ。"],
+  ["shrimp","エビ","🦐","other",null,"egg",3,"エビは かたい からに おおわれた からだを もつよ。"]
+].map(([id, name, emoji, group, legs, birth, level, note, surprise = false]) =>
+  ({ id, name, emoji, group, legs, birth, level, note, surprise })
+);
+
+const GROUPS = {
+  mammal: "けもの（ほにゅうるい）", bird: "とり", fish: "さかな",
+  reptile: "はちゅうるい", amphibian: "りょうせいるい",
+  insect: "こんちゅう", other: "こんちゅうじゃない なかま", bug: "むし"
+};
+const MODES = { group:"なかまわけ", odd:"なかまはずれ", traits:"とくちょうクイズ" };
+const LEVELS = {
+  easy:{ label:"🌱 かんたん", max:1, total:10, surprises:0 },
+  normal:{ label:"🌍 ふつう", max:2, total:10, surprises:2 },
+  hard:{ label:"🔥 むずかしい", max:3, total:10, surprises:4 },
+  challenge:{ label:"🏆 チャレンジ", max:3, total:20, surprises:8 }
+};
+const EASY_GROUPS = ["mammal", "bird", "fish", "bug"];
+const FULL_GROUPS = Object.keys(GROUPS).filter(group => group !== "bug");
+
+function groupOf(animal, level) {
+  return level === "easy" && ["insect", "other"].includes(animal.group) ? "bug" : animal.group;
+}
+
+function shuffle(values, random) {
+  const items = [...values];
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function sample(values, random) {
+  return values[Math.floor(random() * values.length)];
+}
+
+function makeRound(mode, level, random = Math.random) {
+  const difficulty = LEVELS[level];
+  const pool = ANIMALS.filter(animal => animal.level <= difficulty.max);
+  const groups = level === "easy" ? EASY_GROUPS : FULL_GROUPS;
+  const byGroup = Object.fromEntries(groups.map(group => [group, pool.filter(animal => groupOf(animal, level) === group)]));
+  const questionPlans = [];
+
+  for (const target of pool) {
+    const answerGroup = groupOf(target, level);
+    if (mode === "group") {
+      questionPlans.push({ target, answerGroup });
+    } else if (mode === "odd") {
+      const alternatives = groups.filter(group => group !== answerGroup && group !== "other" && byGroup[group].length >= 3);
+      // クモなどは、こんちゅうに似ているところと違うところを考える問題にする。
+      const references = answerGroup === "other" && alternatives.includes("insect") ? ["insect"] : alternatives;
+      if (references.length) questionPlans.push({ target, references });
+    } else {
+      const traits = ["legs", "birth"].filter(trait => target[trait] !== null).map(trait => ({
+        trait,
+        alternatives:pool.filter(animal => animal[trait] !== null && animal[trait] !== target[trait])
+      })).filter(option => option.alternatives.length >= 3);
+      if (traits.length) questionPlans.push({ target, traits });
+    }
+  }
+
+  const surprising = shuffle(questionPlans.filter(plan => plan.target.surprise), random);
+  const familiar = shuffle(questionPlans.filter(plan => !plan.target.surprise), random);
+  const selected = surprising.slice(0, difficulty.surprises);
+  selected.push(...familiar.slice(0, difficulty.total - selected.length));
+
+  return shuffle(selected, random).map(({target, answerGroup, references, traits}) => {
+    if (mode === "group") {
+      const distractors = shuffle(groups.filter(group => group !== answerGroup), random).slice(0, 3);
+      return { target, options:shuffle([answerGroup, ...distractors], random), answer:answerGroup };
+    }
+    if (mode === "odd") {
+      const reference = sample(references, random);
+      const distractors = shuffle(byGroup[reference], random).slice(0, 3);
+      return { target, reference, options:shuffle([target, ...distractors], random), answer:target.id };
+    }
+    const {trait, alternatives} = sample(traits, random);
+    const distractors = shuffle(alternatives, random).slice(0, 3);
+    return { target, trait, value:target[trait], options:shuffle([target, ...distractors], random), answer:target.id };
+  });
+}
+
+function legCount(number) {
+  const readings = {0:"ぜろほん", 2:"にほん", 4:"よんほん", 6:"ろっぽん", 8:"はっぽん"};
+  return "<ruby>" + number + "本<rt>" + readings[number] + "</rt></ruby>";
+}
+
+// 問われた分類・特徴への答え。noteとは別に、選択した問題から作る。
+function answerLine(question, quizMode, quizLevel, selected = question.answer) {
+  const animal = question.target;
+  if (quizMode === "group") return animal.name + "は " + GROUPS[question.answer] + "。";
+  if (quizMode === "odd") return animal.name + "は " + GROUPS[groupOf(animal, quizLevel)] + "。ほかの 3つは " + GROUPS[question.reference] + "。";
+  if (question.trait === "legs") {
+    const chosen = question.options.find(option => option.id === selected);
+    return animal.name + "の あしは " + legCount(animal.legs) + "。" +
+      (chosen && chosen.id !== animal.id ? chosen.name + "は " + legCount(chosen.legs) + "。" : "");
+  }
+  const baby = "<ruby>赤<rt>あか</rt></ruby>ちゃんで うまれる";
+  return animal.name + "は " + (animal.birth === "egg" ? "たまごから うまれる" : baby) + "。ほかの 3つは " +
+    (animal.birth === "egg" ? baby : "たまごから うまれる") + "。";
+}
+
+// ===== 保存と効果音 =====
+const SAVE_KEY = "manabi_craft_v1";
+const $ = id => document.getElementById(id);
+const views = document.querySelectorAll("main > section");
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function save(record) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(record)); }
+  catch { /* 保存できない場合も、いまのゲームは続けられる。 */ }
+}
+
+function objectOrEmpty(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function data() {
+  const record = objectOrEmpty(load());
+  record.blocks ??= 0;
+  record.ikimono = objectOrEmpty(record.ikimono);
+  record.ikimono.stamps = objectOrEmpty(record.ikimono.stamps);
+  record.ikimono.best = objectOrEmpty(record.ikimono.best);
+  return record;
+}
+
+function showTotal(blocks = data().blocks) {
+  $("total").textContent = blocks;
+}
+
+let audio;
+function playCorrect() {
+  if (data().sound === false) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+    [660, 880].forEach((frequency, index) => {
+      const time = audio.currentTime + index * .09;
+      const oscillator = audio.createOscillator();
+      const volume = audio.createGain();
+      oscillator.type = "square";
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(.035, time);
+      volume.gain.exponentialRampToValueAtTime(.001, time + .12);
+      oscillator.connect(volume).connect(audio.destination);
+      oscillator.start(time);
+      oscillator.stop(time + .12);
+    });
+  } catch { /* スピーカーがなくても遊べる。 */ }
+}
+
+// ===== クイズの画面 =====
+let mode, level, questions, questionIndex, score;
+let phase = "home";
+let lastAlbumCard;
+const NOT = '<span class="neg">じゃない</span>';
+const BIRTH_LABEL = { egg:"たまごから うまれる", baby:"おなかから <ruby>赤<rt>あか</rt></ruby>ちゃんで うまれる" };
+
+function withRuby(text) {
+  return text.replace(/\[([^/\]]+)\/([^\]]+)\]/g, "<ruby>$1<rt>$2</rt></ruby>");
+}
+
+// 空白・句点・括弧の手前でだけ折り返し、ことばとふりがなを一緒に保つ。
+function keepWords(html) {
+  return html.split(/(\s+|(?=（)|(?<=）)|(?<=[。、]))/u)
+    .map(part => !part || /^\s+$/.test(part) ? part : '<span class="word">' + part + '</span>').join('');
+}
+
+function animalTile({emoji, name}) {
+  return '<span class="animal"><span class="emoji" aria-hidden="true">' + emoji + '</span><span>' + keepWords(name) + '</span></span>';
+}
+
+function switchView(id, focus = true) {
+  for (const view of views) view.hidden = view.id !== id;
+  if (focus) $(id).querySelector("h2").focus();
+}
+
+function updateHome() {
+  const stamps = data().ikimono.stamps;
+  const count = ANIMALS.filter(animal => stamps[animal.id] === true).length;
+  $("albumProgress").textContent = "スタンプ " + count + " / " + ANIMALS.length;
+  showTotal();
+}
+
+function home() {
+  phase = "home";
+  updateHome();
+  switchView("home");
+}
+
+function difficulty(selectedMode) {
+  phase = "difficulty";
+  mode = selectedMode;
+  $("modeLabel").textContent = MODES[mode];
+  const best = data().ikimono.best;
+  $("levels").replaceChildren(...Object.entries(LEVELS).map(([key, settings]) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.level = key;
+    const record = best[mode + ":" + key];
+    const points = key === "challenge" ? record?.score : record;
+    const pointsText = Number.isInteger(points) ? " · ベスト " + points + " / " + settings.total : "";
+    button.innerHTML = settings.label + "<small>" + settings.total + "もん" + pointsText + "</small>";
+    button.addEventListener("click", () => start(key));
+    return button;
+  }));
+  switchView("difficulty");
+}
+
+function start(selectedLevel) {
+  level = selectedLevel;
+  questions = makeRound(mode, level);
+  questionIndex = 0;
+  score = 0;
+  switchView("quiz", false);
+  renderQuestion();
+}
+
+function questionText(question) {
+  if (mode === "group") return "どの なかま？";
+  if (mode === "odd") {
+    const name = question.reference === "mammal" ? "けもの" : GROUPS[question.reference];
+    return name + NOT + "のは どれ？";
+  }
+  if (question.trait === "legs") {
+    return question.value === 0 ? "おとなに あしが ないのは どれ？" : "おとなの あしが " + legCount(question.value) + " なのは どれ？";
+  }
+  if (question.value === "egg") return "たまごから うまれるのは どれ？";
+  return 'たまごから うまれ<span class="neg">ない</span>のは どれ？';
+}
+
+function renderQuestion() {
+  const question = questions[questionIndex];
+  phase = "answer";
+  $("questionCount").textContent = (questionIndex + 1) + " / " + questions.length + " もん";
+  $("prompt").innerHTML = questionText(question);
+  $("subject").hidden = mode !== "group";
+  $("subject").innerHTML = mode === "group" ? animalTile(question.target) : "";
+  $("feedback").hidden = true;
+  $("next").hidden = true;
+  $("next").textContent = questionIndex + 1 === questions.length ? "けっかを みる" : "つぎへ";
+  $("answers").classList.toggle("group-answers", mode === "group");
+  $("answers").replaceChildren(...question.options.map(option => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    const isGroup = typeof option === "string";
+    button.dataset.answer = isGroup ? option : option.id;
+    button.innerHTML = '<span class="answer-label">' + (isGroup ? keepWords(GROUPS[option]) : animalTile(option)) + '</span>';
+    button.addEventListener("click", () => answer(button.dataset.answer));
+    return button;
+  }));
+  $("prompt").focus();
+}
+
+function answer(selected) {
+  if (phase !== "answer") return;
+  const question = questions[questionIndex];
+  phase = "review";
+  const correct = selected === question.answer;
+  if (correct) {
+    score++;
+    const record = data();
+    record.blocks++;
+    record.ikimono.stamps[question.target.id] = true;
+    save(record);
+    showTotal(record.blocks);
+    playCorrect();
+  }
+
+  for (const button of $("answers").children) {
+    button.setAttribute("aria-disabled", "true");
+    const isAnswer = button.dataset.answer === question.answer;
+    const isWrongSelection = !correct && button.dataset.answer === selected;
+    if (isAnswer || isWrongSelection) {
+      button.classList.add(isAnswer ? "correct" : "incorrect");
+      const mark = document.createElement("span");
+      mark.className = "status-mark";
+      mark.textContent = isAnswer ? "○" : "×";
+      button.append(mark);
+    }
+  }
+
+  $("verdict").innerHTML = keepWords((correct ? "○ せいかい！ " : "こたえ：") + answerLine(question, mode, level, selected));
+  $("note").innerHTML = keepWords(withRuby(question.target.note));
+  $("feedback").hidden = false;
+  $("next").hidden = false;
+  $("verdict").focus();
+}
+
+function next() {
+  if (phase !== "review") return;
+  if (++questionIndex === questions.length) finish();
+  else renderQuestion();
+}
+
+function finish() {
+  phase = "result";
+  const record = data();
+  const key = mode + ":" + level;
+  const saved = record.ikimono.best[key];
+  const previous = level === "challenge" ? saved?.score : saved;
+  const best = Math.max(previous ?? 0, score);
+  record.ikimono.best[key] = level === "challenge" ? {score:best, total:questions.length} : best;
+  const bonus = score === questions.length ? 5 : 0;
+  record.blocks += bonus;
+  save(record);
+  showTotal(record.blocks);
+  $("resultScore").textContent = questions.length + "もん ちゅう " + score + "もん せいかい！";
+  $("resultBest").textContent = "ベスト " + best + " / " + questions.length;
+  $("resultReward").textContent = "🧱 +" + (score + bonus) + (bonus ? "（ぜんもん せいかいで ＋5）" : "");
+  switchView("result");
+}
+
+// ===== スタンプずかん =====
+function openAlbum() {
+  phase = "album";
+  lastAlbumCard = null;
+  const stamps = data().ikimono.stamps;
+  const count = ANIMALS.filter(animal => stamps[animal.id] === true).length;
+  $("albumCount").textContent = "ずかん " + count + " / " + ANIMALS.length;
+  $("albumCards").replaceChildren(...ANIMALS.map(animal => {
+    const unlocked = stamps[animal.id] === true;
+    const button = document.createElement("button");
+    button.className = unlocked ? "btn" : "btn locked";
+    button.disabled = !unlocked;
+    button.innerHTML = unlocked ? animalTile(animal) : animalTile({emoji:"？", name:"まだ"});
+    if (unlocked) button.addEventListener("click", () => {
+      lastAlbumCard = button;
+      openDetail(animal);
+    });
+    return button;
+  }));
+  switchView("album");
+}
+
+function openDetail(animal) {
+  phase = "detail";
+  $("detailName").innerHTML = animalTile(animal);
+  const legs = animal.legs === null ? "—" : legCount(animal.legs);
+  const birth = BIRTH_LABEL[animal.birth] ?? "—";
+  $("detailBody").innerHTML = '<dl><dt>なかま</dt><dd>' + GROUPS[animal.group] +
+    '</dd><dt>あし</dt><dd>' + legs + '</dd><dt>うまれかた</dt><dd>' + birth +
+    '</dd></dl><p>' + withRuby(animal.note) + '</p>';
+  switchView("detail");
+}
+
+document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => difficulty(button.dataset.mode)));
+document.querySelectorAll("[data-home]").forEach(button => button.addEventListener("click", home));
+$("quitQuiz").addEventListener("click", () => difficulty(mode));
+$("next").addEventListener("click", next);
+$("again").addEventListener("click", () => start(level));
+$("openAlbum").addEventListener("click", openAlbum);
+$("backAlbum").addEventListener("click", () => {
+  phase = "album";
+  switchView("album", false);
+  lastAlbumCard?.focus();
+});
+updateHome();
+
+// T25 SOUND START
+function t25SoundLabel(){const b=document.getElementById('snd'),on=load().sound!==false;b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));}
+document.getElementById('snd').onclick=()=>{const d=load();d.sound=d.sound===false;save(d);t25SoundLabel();};
+window.addEventListener('pageshow',t25SoundLabel);
+window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)t25SoundLabel();});
+t25SoundLabel();
+// T25 SOUND END
+</script>
+</body>
+</html>

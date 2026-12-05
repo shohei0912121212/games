@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>まなびクラフト</title>
+<style>
+  :root { --bg:#1f3b2a; --card:#2c4f39; --fg:#fff; --dim:#cfe3d4; --accent:#7ed957; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg) repeating-linear-gradient(0deg,transparent 0 46px,rgba(0,0,0,.06) 46px 48px); color:var(--fg);
+         font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; }
+  rt { font-size:.5em; color:var(--dim); }
+  header { text-align:center; padding:18px 10px 6px; }
+  h1 { margin:0; font-size:2.2rem; letter-spacing:.1em; text-shadow:3px 3px 0 #0b1a10; }
+  .wrap { max-width:1100px; margin:0 auto; padding:10px 16px 40px; }
+
+  /* ブロック表示（共通の見た目） */
+  .blk { box-shadow: inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.28); }
+
+  /* 家づくり */
+  .build { background:#87c5f0; border:6px solid #0b1a10; border-radius:4px; padding:14px; margin:10px 0 22px; color:#0b1a10;
+           display:flex; gap:20px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .build-info { min-width:220px; text-align:center; }
+  .build-info .count { font-size:2.4rem; font-weight:bold; }
+  .build-info .name { font-size:1.3rem; font-weight:bold; margin:6px 0; }
+  .bar { height:22px; background:#fff; border:3px solid #0b1a10; margin-top:8px; }
+  .bar > div { height:100%; background:#5cb85c; transition:width .6s; }
+  .grid { display:grid; gap:2px; }
+  .cell { width:26px; height:26px; }
+  .ghost { outline:2px dashed rgba(0,0,0,.22); outline-offset:-3px; }
+  .new { animation:pop .6s; }
+  @keyframes pop { 0%{transform:scale(0)} 70%{transform:scale(1.25)} 100%{transform:scale(1)} }
+
+  /* 島 */
+  .islands { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; }
+  .island { background:var(--card); border:5px solid #0b1a10; padding:16px; }
+  .island h2 { margin:0 0 4px; font-size:1.5rem; display:flex; align-items:center; gap:10px; }
+  .island h2 .ttl { white-space:nowrap; } @media (max-width:900px) and (min-width:601px) { .island h2 { font-size:1.25rem; } }
+  .island .icon { width:46px; height:46px; display:flex; align-items:center; justify-content:center; font-size:1.7rem; }
+  .island p { margin:4px 0 12px; color:var(--dim); font-size:.95rem; }
+  .app { display:block; text-decoration:none; color:#0b1a10; background:#f4e3b5; border:3px solid #0b1a10;
+         padding:12px 14px; margin:10px 0; font-size:1.15rem; font-weight:bold; box-shadow:0 5px 0 #0b1a10; }
+  .app:active { transform:translateY(4px); box-shadow:0 1px 0 #0b1a10; }
+  .app small { display:block; font-weight:normal; font-size:.8rem; margin-top:3px; }
+  .app rt { color:#5a4a2a; }
+  .app.soon, .app.pc { background:#8a9a8f; box-shadow:none; cursor:default; }
+  footer { text-align:center; color:var(--dim); font-size:.8rem; margin-top:26px; }
+  footer button { background:none; border:1px solid var(--dim); color:var(--dim); padding:4px 10px; cursor:pointer; }
+
+/* T25 G3 */
+.appWord{display:inline-block;white-space:nowrap}.appName{overflow-wrap:normal;word-break:normal}
+.app,footer button{min-width:44px;min-height:44px}
+@media(min-width:601px){.islands{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛏️ まなびクラフト</h1>
+</header>
+<div class="wrap">
+
+  <section class="build" id="build">
+    <div class="build-info">
+      <div>あつめた ブロック</div>
+      <div class="count">🧱 <span id="total">0</span> こ</div>
+      <div class="name" id="bname"></div>
+      <div id="bleft"></div>
+      <div class="bar"><div id="bbar" style="width:0%"></div></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <div class="islands">
+    <section class="island">
+      <h2><span class="icon blk" style="background:#e8a33d">🔢</span><span class="ttl">かず<ruby>島<rt>じま</rt></ruby></span></h2>
+      <p>かけ<ruby>算<rt>ざん</rt></ruby>・あなうめ・かずの ちから</p>
+      <a class="app" href="かず島/九九クラフト.html"><span class="appName"><span class="appWord">🧮</span> <span class="appWord"><ruby>九九<rt>くく</rt></ruby>クラフト</span></span><small>タイムアタック・あなうめ・ブロックで みる</small></a>
+      <a class="app" href="かず島/とけいクラフト.html"><span class="appName"><span class="appWord">🕐</span> <span class="appWord">とけいクラフト</span></span><small>なん<ruby>時<rt>じ</rt></ruby>？・はりを あわせよう・なん<ruby>分<rt>ぷん</rt></ruby><ruby>後<rt>ご</rt></ruby>？</small></a>
+      <a class="app" href="かず島/ながさかさ.html"><span class="appName"><span class="appWord">📏</span> <span class="appWord">ながさ・かさ</span></span><small>ものさし・たんい へんしん・くらべる・けいさん</small></a>
+      <a class="app" href="かず島/わけっこクラフト.html"><span class="appName"><span class="appWord">🤝</span> <span class="appWord">わけっこクラフト</span></span><small>みんなで わける・ふくろづめ・しきと あまり</small></a>
+    </section>
+
+    <section class="island">
+      <h2><span class="icon blk" style="background:#4aa3df">🧊</span><span class="ttl">かたち<ruby>島<rt>じま</rt></ruby></span></h2>
+      <p>つみき・<ruby>立体<rt>りったい</rt></ruby>・<ruby>図形<rt>ずけい</rt></ruby></p>
+      <a class="app" href="かたち島/つみきカウント.html"><span class="appName"><span class="appWord">🧊</span> <span class="appWord">つみきカウント</span></span><small>かくれた ブロックと はこの かず・6ステージ</small></a>
+      <a class="app" href="かたち島/かたちクイズ.html"><span class="appName"><span class="appWord">📐</span> <span class="appWord">かたちクイズ</span></span><small>なまえ・なかま・<ruby>直角<rt>ちょっかく</rt></ruby>さがし</small></a>
+      <a class="app" href="かたち島/てんかい図.html"><span class="appName"><span class="appWord">📦</span> <span class="appWord">てんかい<ruby>図<rt>ず</rt></ruby></span></span><small>はこの かたち・くみたてよう</small></a>
+      <a class="app" href="かたち島/くるくる図形.html"><span class="appName"><span class="appWord">🔄</span> <span class="appWord">くるくる<ruby>図形<rt>ずけい</rt></ruby></span></span><small>まわす・かがみに うつす</small></a>
+      <div class="app pc">マイクラ<ruby>建物<rt>たてもの</rt></ruby>メーカー<small>パソコン<ruby>専用<rt>せんよう</rt></ruby>（おとなと いっしょに）</small></div>
+    </section>
+
+    <section class="island">
+      <h2><span class="icon blk" style="background:#5cb85c">🌏</span><span class="ttl">せかい・ふしぎ<ruby>島<rt>じま</rt></ruby></span></h2>
+      <p>せかいの くに・いきもの</p>
+      <a class="app" href="せかい・ふしぎ島/せかいデータ/index.html"><span class="appName"><span class="appWord">🌏</span> <span class="appWord">せかいデータ</span></span><small>こっき・しゅと・ちず・くらべっこ・ぎゅうぎゅう・いどとけいど・くにずかん</small></a>
+      <a class="app" href="せかい・ふしぎ島/国旗あてゲーム.html"><span class="appName"><span class="appWord">🚩</span> <span class="appWord"><ruby>国旗<rt>こっき</rt></ruby>あてゲーム</span></span><small><ruby>国旗<rt>こっき</rt></ruby>の いろ・もようを くらべる</small></a>
+      <a class="app" href="せかい・ふしぎ島/くにのかたちクイズ.html"><span class="appName"><span class="appWord">🗺️</span> <span class="appWord">くにの</span> <span class="appWord">かたち</span> <span class="appWord">クイズ</span></span><small>きいろの くには どこ？</small></a>
+      <a class="app" href="せかい・ふしぎ島/いきものずかん.html"><span class="appName"><span class="appWord">🐋</span> <span class="appWord">いきものずかん</span></span><small>なかまわけ・ずかんスタンプ</small></a>
+      <a class="app" href="せかい・ふしぎ島/うちゅうずかん.html"><span class="appName"><span class="appWord">🚀</span> <span class="appWord">うちゅうずかん</span></span><small><ruby>大<rt>おお</rt></ruby>きさ・ならびじゅん・とくちょう</small></a>
+    </section>
+
+    <section class="island">
+      <h2><span class="icon blk" style="background:#a66bd3">💡</span><span class="ttl">ひらめき<ruby>島<rt>じま</rt></ruby></span></h2>
+      <p>じゅんばん・くりかえし・パズル</p>
+      <a class="app" href="ひらめき島/ブロックでうごかそう/index.html"><span class="appName"><span class="appWord">🤖</span> <span class="appWord">ブロックで</span> <span class="appWord">うごかそう！</span></span><small>キャラを ゴールまで うごかそう</small></a>
+      <a class="app" href="ひらめき島/きまりさがし.html"><span class="appName"><span class="appWord">🔍</span> <span class="appWord">きまりさがし</span></span><small>ならびの きまりを みつけて ？を あてよう</small></a>
+      <a class="app" href="ひらめき島/てんびんパズル.html"><span class="appName"><span class="appWord">⚖️</span> <span class="appWord">てんびんパズル</span></span><small>おもさくらべ・なんこぶん？</small></a>
+    </section>
+  </div>
+
+  <footer>
+    ブロックは この<ruby>端末<rt>たんまつ</rt></ruby>に ほぞんされます
+    <button id="reset">（おとな<ruby>用<rt>よう</rt></ruby>）きろくを けす</button>
+  </footer>
+</div>
+
+<script>
+// ===== 共有の保存データ（各アプリと同じキー） =====
+const SAVE_KEY = "manabi_craft_v1";
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; }
+}
+function save(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
+
+// ===== たてもの設計図（上の行が上。"." は空き） =====
+const COLORS = {
+  S:"#8f8f8f", W:"#b5853a", D:"#6b4423", G:"#a8d8ea", R:"#b5523a",
+  T:"#7a5230", L:"#3f9b3a", Y:"#f2c94c", B:"#5a5a5a", F:"#e05d5d", C:"#d8d8d8"
+};
+const BUILDS = [
+  { name:"ちいさな いえ", map:[
+    "....R....",
+    "...RRR...",
+    "..RRRRR..",
+    ".RRRRRRR.",
+    "RRRRRRRRR",
+    ".WWWWWWW.",
+    ".WGGWGGW.",
+    ".WGGDGGW.",
+    ".WWWDWWW.",
+    ".SSSDSSS.",
+  ]},
+  { name:"き と みはりのとう", map:[
+    "...........YY",
+    "..LLL.....BBBB",
+    ".LLLLL....BCCB",
+    "LLLLLLL...BGGB",
+    ".LLLLL....BCCB",
+    "..LTL.....BGGB",
+    "...T......BCCB",
+    "...T......BGGB",
+    "...T......BCDB",
+    "...T......BBDB",
+  ]},
+  { name:"おしろ", map:[
+    "F.....F.....F",
+    "SS...SSS...SS",
+    "SS.S.SSS.S.SS",
+    "SSSSSSGSSSSSS",
+    "SSGSSSSSSSGSS",
+    "SSSSSSSSSSSSS",
+    "SSGSSS.SSSGSS",
+    "SSSSSDDDSSSSS",
+    "SSSSSDDDSSSSS",
+  ]},
+];
+
+// 設計図 → 下の行から、左から順に置く順番のリスト
+function cellsOf(b) {
+  const h = b.map.length, w = Math.max(...b.map.map(r => r.length));
+  const order = [];
+  for (let y = h - 1; y >= 0; y--)
+    for (let x = 0; x < w; x++) {
+      const c = b.map[y][x];
+      if (c && c !== ".") order.push({ x, y, c });
+    }
+  return { w, h, order };
+}
+
+function render() {
+  const d = load();
+  const total = d.blocks || 0;
+  document.getElementById("total").textContent = total;
+
+  // いま建てている たてもの を探す
+  let rest = total, idx = 0;
+  while (idx < BUILDS.length && rest >= cellsOf(BUILDS[idx]).order.length) {
+    rest -= cellsOf(BUILDS[idx]).order.length; idx++;
+  }
+  const done = idx >= BUILDS.length;
+  const b = done ? BUILDS[BUILDS.length - 1] : BUILDS[idx];
+  const { w, h, order } = cellsOf(b);
+  const placed = done ? order.length : rest;
+
+  document.getElementById("bname").textContent =
+    done ? "🎉 ぜんぶ かんせい！" : `${idx + 1}けんめ：${b.name}`;
+  document.getElementById("bleft").textContent =
+    done ? "まだまだ ブロックを ためよう！" : `あと ${order.length - placed} こで かんせい！`;
+  document.getElementById("bbar").style.width = (placed / order.length * 100) + "%";
+
+  // 前回見たときから増えた分はアニメーション
+  const lastSeen = d.lastSeen ?? total;
+  const grid = document.getElementById("grid");
+  grid.style.gridTemplateColumns = `repeat(${w}, 26px)`;
+  grid.innerHTML = "";
+  const map = {};
+  order.forEach((o, i) => map[o.y + "," + o.x] = { ...o, i });
+  const newFrom = placed - Math.max(0, total - lastSeen);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const el = document.createElement("div");
+      el.className = "cell";
+      const o = map[y + "," + x];
+      if (o) {
+        if (o.i < placed) {
+          el.classList.add("blk");
+          el.style.background = COLORS[o.c];
+          if (o.i >= newFrom) { el.classList.add("new"); el.style.animationDelay = ((o.i - newFrom) * 0.08) + "s"; }
+        } else el.classList.add("ghost");
+      }
+      grid.appendChild(el);
+    }
+  d.lastSeen = total; save(d);
+}
+
+document.getElementById("reset").onclick = () => {
+  if (prompt("きろくを ぜんぶ けします。けす ときは 「けす」 と にゅうりょく") === "けす") {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    render();
+  }
+};
+render();
+</script>
+</body>
+</html>

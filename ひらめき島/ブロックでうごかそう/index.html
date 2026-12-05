@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ブロックで うごかそう！</title>
+<style>
+  :root {
+    --cell: 88px;            /* 1マスの おおきさ */
+    --forward: #4caf50;
+    --right: #ff9800;
+    --left: #2196f3;
+    --repeat: #9c27b0;
+    --repeat-end: #ba68c8;
+    --bg: #fff8e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: #333;
+    font-size: 20px;
+  }
+  header {
+    background: #ffcc4d;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-size: 30px; }
+  #stageButtons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stage-btn {
+    font-size: 20px; padding: 8px 16px; border-radius: 12px;
+    border: 3px solid #c99400; background: #fff; cursor: pointer; font-family: inherit;
+  }
+  .stage-btn.active { background: #c99400; color: #fff; }
+
+  main {
+    display: grid;
+    grid-template-columns: 240px 1fr 300px;
+    gap: 16px;
+    padding: 16px;
+    align-items: start;
+  }
+  .panel {
+    background: #fff;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 24px; text-align: center; }
+  .note { font-size: 16px; color: #666; text-align: center; margin: 4px 0 12px; }
+
+  /* ブロック */
+  .block {
+    display: flex; align-items: center; gap: 8px;
+    color: #fff; font-weight: bold; font-size: 22px;
+    padding: 14px 16px; border-radius: 14px;
+    margin-bottom: 10px; cursor: grab; user-select: none;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    border: none; width: 100%; font-family: inherit; text-align: left;
+  }
+  .block:active { cursor: grabbing; }
+  .block.forward { background: var(--forward); }
+  .block.right   { background: var(--right); }
+  .block.left    { background: var(--left); }
+  .block.repeat  { background: var(--repeat); flex-wrap: wrap; }
+  .block.end     { background: var(--repeat-end); }
+  [hidden] { display: none !important; }
+  /* くりかえしの かいすう（2だんめ） */
+  .count-row {
+    flex-basis: 100%; display: flex; align-items: center; gap: 8px;
+    padding-left: 32px;
+  }
+  .count { font-size: 22px; min-width: 56px; text-align: center; }
+  .progress { font-size: 16px; background: rgba(255,255,255,0.3); border-radius: 8px; padding: 2px 8px; }
+  .progress:empty { display: none; }
+  .block .icon { font-size: 28px; width: 34px; text-align: center; }
+  .palette .block:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+  /* プログラムらん */
+  #program {
+    position: relative;      /* li.offsetTop を この らん きじゅんに する */
+    min-height: 300px;
+    max-height: max(300px, calc(100vh - 290px));   /* がめんに おさまる たかさ */
+    overflow-y: auto; overflow-x: hidden;           /* らんの なかだけ スクロール */
+    overscroll-behavior: contain;
+    border: 4px dashed #ccc; border-radius: 16px; padding: 12px 10px;
+    list-style: none; margin: 0;
+  }
+  /* らんの はばに おさまるよう すこし こがらに */
+  #program .block { font-size: 19px; padding: 10px; gap: 6px; }
+  #program .block .icon { font-size: 24px; width: 26px; }
+  #program .label { min-width: 0; }
+  #program .mini { width: 34px; height: 34px; font-size: 16px; flex-shrink: 0; }
+  #program.dragover { border-color: #ffb300; background: #fff3d6; }
+  #program .empty { color: #aaa; text-align: center; margin-top: 100px; font-size: 18px; }
+  #program li .block { margin-bottom: 0; }
+  #program li { margin-bottom: 10px; position: relative; }
+  #program li.dragging { opacity: 0.4; }
+  #program li.drop-before::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -7px;
+    height: 4px; background: #ffb300; border-radius: 2px;
+  }
+  #program li.running .block { outline: 5px solid #ff4081; transform: scale(1.04); }
+  #program li.failed .block { outline: 5px solid #e53935; }
+  #program li.looping .block { outline: 4px dashed #ff4081; }
+  .num { font-size: 18px; min-width: 26px; opacity: 0.85; }
+  .label { flex: 1; }
+  .mini {
+    font-size: 18px; width: 38px; height: 38px; border-radius: 10px;
+    border: none; background: rgba(255,255,255,0.35); color: #fff;
+    cursor: pointer; font-weight: bold; font-family: inherit;
+  }
+  .mini:hover { background: rgba(255,255,255,0.6); }
+  .mini:disabled { opacity: 0.3; cursor: default; }
+
+  /* ステージ */
+  .stage-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  #hint { font-size: 22px; text-align: center; margin: 0; }
+  #board {
+    position: relative;
+    display: grid;
+    gap: 0;
+    border: 6px solid #8d6e63;
+    border-radius: 12px;
+    background: #8d6e63;
+  }
+  .cell {
+    width: var(--cell); height: var(--cell);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cell) * 0.6);
+    background: #c5e1a5;
+    border: 1px solid #aed581;
+  }
+  .cell.wall { background: #8d6e63; border-color: #795548; }
+  .cell.start { background: #dcedc8; }
+  .cell.goal { background: #fff59d; }
+  .cell.goal span { animation: twinkle 1.2s infinite alternate; }
+  @keyframes twinkle { from { transform: scale(0.9); } to { transform: scale(1.1); } }
+
+  /* キャラクター */
+  #chara {
+    position: absolute; top: 0; left: 0;
+    width: var(--cell); height: var(--cell);
+    transition: transform 0.4s ease;
+    pointer-events: none;
+  }
+  #chara .body {
+    position: absolute; inset: 12%;
+    background: #ff7043; border-radius: 50%;
+    border: 4px solid #d84315;
+  }
+  /* め と はな（右むきが きほん） */
+  #chara .eye {
+    position: absolute; width: 18%; height: 18%;
+    background: #fff; border-radius: 50%; right: 18%;
+  }
+  #chara .eye::after {
+    content: ""; position: absolute; width: 55%; height: 55%;
+    background: #222; border-radius: 50%; right: 5%; top: 22%;
+  }
+  #chara .eye.top { top: 22%; }
+  #chara .eye.bottom { bottom: 22%; }
+  #chara .nose {
+    position: absolute; right: -6%; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 12px solid transparent; border-bottom: 12px solid transparent;
+    border-left: 16px solid #ffca28;
+  }
+  #chara.bump .body { animation: shake 0.4s; }
+  @keyframes shake {
+    0%,100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; }
+  }
+  #chara.happy .body { animation: jump 0.5s 3; }
+  @keyframes jump { 0%,100% { scale: 1; } 50% { scale: 1.25; } }
+
+  /* ボタン */
+  .controls { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .big-btn {
+    font-size: 26px; font-weight: bold; padding: 14px 30px;
+    border-radius: 18px; border: none; cursor: pointer; color: #fff;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.25); font-family: inherit;
+  }
+  .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+  .big-btn:disabled { opacity: 0.5; cursor: default; }
+  #runBtn { background: #e91e63; }
+  #resetBtn { background: #607d8b; }
+  #clearAllBtn { background: #9e9e9e; font-size: 18px; padding: 10px 16px; margin-top: 12px; width: 100%; }
+
+  /* メッセージ */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    display: none; align-items: center; justify-content: center; z-index: 10;
+  }
+  #overlay.show { display: flex; }
+  #msgBox {
+    background: #fff; border-radius: 24px; padding: 30px 40px;
+    text-align: center; max-width: 90vw; animation: pop 0.3s;
+  }
+  @keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+  #msgIcon { font-size: 80px; }
+  #msgText { font-size: 32px; font-weight: bold; margin: 10px 0; }
+  #msgSub { font-size: 20px; color: #666; margin-bottom: 20px; }
+  #msgButtons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  #msgButtons .big-btn { background: #ff9800; }
+
+  /* しまメニューへ もどる（全アプリ共通の見た目） */
+  .homeLink { display:inline-flex; align-items:center;
+    min-height:44px; padding:6px 12px; background:#3b2a1a; color:#fff; border:2px solid #fff;
+    font:bold 16px "BIZ UDPGothic","Meiryo",sans-serif; text-decoration:none; box-shadow:0 3px #0006; }
+  .homeLink:active { transform:translateY(2px); box-shadow:0 1px #0006; }
+  /* T19: 共通ヘッダーと、画面内で組める3列 */
+  header { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; padding:8px 12px; background:#3b2a1a; color:#fff; }
+  .total { grid-column:2; font-size:22px; font-weight:bold; white-space:nowrap; }
+  header .homeLink { justify-self:start; white-space:nowrap; }
+  h1 { text-align:center; font-size:24px; margin:8px; }
+  #stageButtons { justify-content:center; gap:5px; padding:0 8px 8px; }
+  .stage-btn { min-height:44px; padding:6px 9px; font-size:14px; }
+  .stage-btn.cleared::after { content:' ★'; }
+  main { grid-template-columns:146px minmax(0,1fr) 300px; gap:8px; padding:8px; }
+  .panel { min-width:0; padding:10px; }
+  .panel h2 { font-size:20px; margin-bottom:6px; }
+  .note { font-size:14px; margin-bottom:8px; }
+  .palette .block { font-size:17px; padding:10px 6px; gap:3px; min-height:58px; }
+  .palette .icon { width:22px; font-size:22px; flex-shrink:0; }
+  .block .label { word-break:keep-all; }
+  .stage-area { gap:10px; }
+  #hint { font-size:17px; }
+  .controls { gap:8px; }
+  .controls .big-btn { font-size:18px; padding:8px 10px; min-height:44px; }
+  .program-panel { display:flex; flex-direction:column; height:380px; max-height:calc(100dvh - 190px); }
+  #program { flex:1; min-height:80px; max-height:none; padding:10px 6px; }
+  #program .block { display:grid; grid-template-columns:18px minmax(0,1fr) repeat(3,44px); gap:3px; padding:6px 3px; font-size:16px; }
+  #program .block .icon { display:none; }
+  #program .num { font-size:14px; min-width:0; }
+  #program .mini { width:44px; height:44px; }
+  #program .count-row { grid-column:1 / -1; padding-left:0; gap:4px; }
+  #program li.running .block { transform:none; outline-width:3px; }
+  #program .empty { margin-top:30px; }
+  #clearAllBtn { flex-shrink:0; min-height:44px; margin-top:8px; }
+  @media (max-width:699px) {
+    header { grid-template-columns:1fr auto; padding:8px; }
+    .total { grid-column:2; font-size:20px; }
+    h1 { font-size:22px; }
+    main { grid-template-columns:minmax(0,1fr); }
+    .palette .block { font-size:20px; }
+    .program-panel { height:460px; max-height:none; }
+    #msgBox { padding:18px; max-height:95dvh; overflow:auto; }
+    #msgText { font-size:24px; }
+    #msgButtons .big-btn { font-size:20px; padding:12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="homeLink" href="../../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+</header>
+<h1>🧩 ブロックで うごかそう！</h1>
+<nav id="stageButtons" aria-label="ステージ"></nav>
+
+<main>
+  <!-- ひだり：ブロックパレット -->
+  <section class="panel palette">
+    <h2>ブロック</h2>
+    <p class="note">タップで<br>プログラムへ</p>
+    <div id="palette"></div>
+    <p id="repeatNote" class="note" hidden>「くりかえし」と「ここまで」の<br>あいだが くりかえされるよ</p>
+  </section>
+
+  <!-- まんなか：ステージ -->
+  <section class="panel stage-area">
+    <p id="hint"></p>
+    <div id="board"></div>
+    <div class="controls">
+      <button id="runBtn" class="big-btn">▶ じっこう</button>
+      <button id="resetBtn" class="big-btn">↺ リセット</button>
+    </div>
+  </section>
+
+  <!-- みぎ：プログラムらん -->
+  <section class="panel program-panel">
+    <h2>プログラム</h2>
+    <p class="note">うえから じゅんばんに うごくよ</p>
+    <ul id="program"></ul>
+    <button id="clearAllBtn" class="big-btn">🗑 ぜんぶ けす</button>
+  </section>
+</main>
+
+<div id="overlay">
+  <div id="msgBox">
+    <div id="msgIcon"></div>
+    <div id="msgText"></div>
+    <div id="msgSub"></div>
+    <div id="msgButtons"></div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+//  ステージの データ
+//  ここに { ... } を かきたすだけで ステージが ふえます。
+//  map の きごう：
+//    S = スタート   G = ゴール（ほし）   # = かべ   . = みち
+//  dir（さいしょの むき）："up" / "right" / "down" / "left"
+//  repeat: true を かくと「くりかえし」ブロックが つかえる（かかなければ 3しゅるいだけ）
+// =====================================================
+const STAGES = [
+  {
+    name: "ステージ1",
+    hint: "ほし ⭐ まで いこう！",
+    dir: "right",
+    map: [
+      "S..#",
+      "##.#",
+      "##G#",
+    ],
+  },
+  {
+    name: "ステージ2",
+    hint: "かべを よけて すすもう！",
+    dir: "down",
+    map: [
+      "S#...",
+      ".#.#.",
+      "...#G",
+    ],
+  },
+  {
+    name: "ステージ3",
+    hint: "ぐるっと まわって ゴール！",
+    dir: "right",
+    map: [
+      "S...#",
+      "###.#",
+      "G#..#",
+      ".#.##",
+      "...##",
+    ],
+  },
+  {
+    name: "ステージ4",
+    hint: "かいだんみたいに まがろう！",
+    dir: "right",
+    map: [
+      "S.###",
+      "#..##",
+      "##..#",
+      "###..",
+      "####G",
+    ],
+  },
+  {
+    name: "ステージ5",
+    hint: "ちかいけど まっすぐは いけないよ。まわりみち しよう！",
+    dir: "right",
+    map: [
+      "S#G..",
+      ".###.",
+      ".....",
+    ],
+  },
+  {
+    name: "ステージ6",
+    hint: "まがりかどが いっぱい！ あわてず すすもう",
+    dir: "right",
+    map: [
+      "S.#...",
+      "#.#.#.",
+      "#...#.",
+      "####..",
+      "####G#",
+    ],
+  },
+  {
+    name: "ステージ7",
+    hint: "おなじ うごきは「くりかえし」で まとめよう！",
+    dir: "right",
+    repeat: true,     // 「くりかえし」ブロックを つかえる（かかなければ つかえない）
+    map: [
+      "S.####",
+      "#..###",
+      "##..##",
+      "###..#",
+      "####..",
+      "#####G",
+    ],
+  },
+];
+
+// ブロックの しゅるい
+const BLOCK_TYPES = {
+  forward: { label: "まえに すすむ", icon: "⬆" },
+  right:   { label: "みぎに まわる", icon: "↻" },
+  left:    { label: "ひだりに まわる", icon: "↺" },
+  repeat:  { label: "くりかえし", icon: "🔁" },   // 「ここまで」との あいだを count かい くりかえす
+  end:     { label: "ここまで", icon: "🔚" },
+};
+const REPEAT_MIN = 1, REPEAT_MAX = 9, REPEAT_DEFAULT = 2;
+const MAX_STEPS = 500;         // くりかえしで うごく かいすうの じょうげん
+
+// program の 1こ は "forward" などの もじれつ。くりかえしだけ { type: "repeat", count: 2 }
+const typeOf = (item) => (typeof item === "string" ? item : item.type);
+
+const DIRS = ["up", "right", "down", "left"];      // 時計まわり
+const DX = { up: 0, right: 1, down: 0, left: -1 };
+const DY = { up: -1, right: 0, down: 1, left: 0 };
+const STEP_MS = 600;                                // 1ステップの まち時間
+const MAX_BLOCKS = 40;
+
+// ---------- じょうたい ----------
+let stageIndex = 0;
+let stage = null;        // { width, height, cells, start, goal, dir }
+let program = [];        // ["forward", "right", { type: "repeat", count: 3 }, ..., "end"]
+let chara = { x: 0, y: 0, dirIndex: 1, angle: 0 };
+let running = false;
+let runToken = 0;        // リセットで じっこうを とめる ため
+const SAVE_KEY = "manabi_craft_v1";
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+function save(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
+function data() {
+  const d = load(); d.blocks ??= 0; d.hirameki ??= {};
+  d.hirameki.block ??= {cleared:{}}; d.hirameki.block.cleared ??= {};
+  return d;
+}
+const cleared = new Set(STAGES.map((_,i)=>i).filter(i=>data().hirameki.block.cleared[i+1] === true));
+function rewardClear(i) {
+  const d = data(), records = d.hirameki.block.cleared;
+  if (records[i+1] === true || cleared.has(i)) return 0;
+  const wasAll = STAGES.every((_,j)=>records[j+1] === true);
+  records[i+1] = true;
+  const bonus = !wasAll && STAGES.every((_,j)=>records[j+1] === true) ? 5 : 0;
+  const reward = 3 + bonus;
+  d.blocks += reward;
+  save(d); cleared.add(i); updateTotal();
+  return reward;
+}
+function updateTotal() { document.getElementById("total").textContent = data().blocks; }
+
+// ---------- 要素 ----------
+const $ = (id) => document.getElementById(id);
+const boardEl = $("board");
+const programEl = $("program");
+const runBtn = $("runBtn");
+const resetBtn = $("resetBtn");
+
+// ---------- ステージ ----------
+function parseStage(def) {
+  const height = def.map.length;
+  const width = Math.max(...def.map.map((r) => r.length));
+  const cells = [];
+  let start = { x: 0, y: 0 }, goal = null;
+  for (let y = 0; y < height; y++) {
+    cells.push([]);
+    for (let x = 0; x < width; x++) {
+      const ch = def.map[y][x] || "#";
+      if (ch === "S") start = { x, y };
+      if (ch === "G") goal = { x, y };
+      cells[y].push(ch === "#" ? "wall" : ch === "G" ? "goal" : ch === "S" ? "start" : "floor");
+    }
+  }
+  return { width, height, cells, start, goal, dir: def.dir || "right" };
+}
+
+function loadStage(i) {
+  stageIndex = i;
+  stage = parseStage(STAGES[i]);
+  $("hint").textContent = STAGES[i].hint || "";
+  // 「くりかえし」「ここまで」は repeat: true の ステージだけ だす
+  const noRepeat = !STAGES[i].repeat;
+  document.querySelectorAll("#palette .block.repeat, #palette .block.end").forEach((b) => b.hidden = noRepeat);
+  $("repeatNote").hidden = noRepeat;
+  renderStageButtons();
+  renderBoard();
+  fitBoard();
+  resetChara();
+}
+
+function renderStageButtons() {
+  const wrap = $("stageButtons");
+  wrap.innerHTML = "";
+  STAGES.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "stage-btn" + (i === stageIndex ? " active" : "") + (cleared.has(i) ? " cleared" : "");
+    b.textContent = s.name;
+    b.onclick = () => { if (!running) { program = []; renderProgram(); loadStage(i); } };
+    wrap.appendChild(b);
+  });
+}
+
+function renderBoard() {
+  boardEl.innerHTML = "";
+  boardEl.style.gridTemplateColumns = `repeat(${stage.width}, var(--cell))`;
+  for (let y = 0; y < stage.height; y++) {
+    for (let x = 0; x < stage.width; x++) {
+      const c = document.createElement("div");
+      const type = stage.cells[y][x];
+      c.className = "cell " + type;
+      if (type === "goal") c.innerHTML = "<span>⭐</span>";
+      boardEl.appendChild(c);
+    }
+  }
+  const ch = document.createElement("div");
+  ch.id = "chara";
+  ch.innerHTML = '<div class="body"><div class="eye top"></div><div class="eye bottom"></div><div class="nose"></div></div>';
+  boardEl.appendChild(ch);
+}
+
+function fitBoard() {
+  if (!stage) return;
+  const width = boardEl.parentElement.clientWidth - 32;
+  const desktop = matchMedia("(min-width:700px)").matches;
+  const cell = Math.floor(Math.min(width / stage.width, (desktop ? 260 : 350) / stage.height, 70));
+  boardEl.style.setProperty("--cell", cell + "px");
+}
+
+// ---------- キャラクター ----------
+function resetChara() {
+  runToken++;
+  running = false;
+  chara.x = stage.start.x;
+  chara.y = stage.start.y;
+  chara.dirIndex = DIRS.indexOf(stage.dir);
+  chara.angle = (chara.dirIndex - 1) * 90;   // 右むき = 0度
+  const el = $("chara");
+  el.style.transition = "none";
+  drawChara();
+  el.offsetHeight;                           // すぐに もどす
+  el.style.transition = "";
+  el.classList.remove("bump", "happy");
+  clearHighlights();
+  clearProgress();
+  setButtons();
+}
+
+function drawChara(offset = 0) {
+  const el = $("chara");
+  const cell = el.offsetWidth;
+  const dir = DIRS[chara.dirIndex];
+  const px = (chara.x + DX[dir] * offset) * cell;
+  const py = (chara.y + DY[dir] * offset) * cell;
+  el.style.transform = `translate(${px}px, ${py}px) rotate(${chara.angle}deg)`;
+}
+
+function isBlocked(x, y) {
+  return x < 0 || y < 0 || x >= stage.width || y >= stage.height || stage.cells[y][x] === "wall";
+}
+
+// ---------- じっこう ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function run() {
+  if (running) return;
+  if (program.length === 0) {
+    showMessage("🤔", "ブロックが ないよ", "ひだりの ブロックを いれてみよう", [["わかった", hideMessage]]);
+    return;
+  }
+  let steps;
+  try {
+    steps = buildSteps();
+  } catch (err) {
+    const msg = {
+      noEnd:    ["「ここまで」が たりないよ", "「くりかえし」の あとに<br>「ここまで」を いれよう"],
+      extraEnd: ["「くりかえし」が たりないよ", "「ここまで」の まえに<br>「くりかえし」を いれよう"],
+      nested:   ["くりかえしは かさねられないよ", "くりかえしの なかに くりかえしは いれられないよ。<br>「ここまで」で おわらせてから いれよう"],
+      tooMany:  ["うごく かずが おおすぎるよ", "くりかえしの かいすうを<br>へらしてみよう"],
+    }[err] || ["うまく よめなかったよ", "ブロックを みなおしてみよう"];
+    showMessage("🔁", msg[0], msg[1], [["わかった", hideMessage]]);
+    return;
+  }
+  // まえの けっかが のこっていたら スタートに もどしてから
+  resetChara();
+  running = true;
+  if (matchMedia("(max-width:699px)").matches) boardEl.parentElement.scrollIntoView({block:"start", behavior:"auto"});
+  setButtons();
+  const token = runToken;
+  await wait(300);
+
+  for (let s = 0; s < steps.length; s++) {
+    if (token !== runToken) return;           // リセットされた
+    const { i, cmd, loops } = steps[s];
+    highlight(i, loops);
+    if (cmd === "right") {
+      chara.dirIndex = (chara.dirIndex + 1) % 4;
+      chara.angle += 90;
+      drawChara();
+    } else if (cmd === "left") {
+      chara.dirIndex = (chara.dirIndex + 3) % 4;
+      chara.angle -= 90;
+      drawChara();
+    } else if (cmd === "forward") {
+      const dir = DIRS[chara.dirIndex];
+      const nx = chara.x + DX[dir], ny = chara.y + DY[dir];
+      if (isBlocked(nx, ny)) {
+        // かべに ごつん
+        drawChara(0.3);
+        await wait(250);
+        if (token !== runToken) return;
+        drawChara();
+        $("chara").classList.add("bump");
+        markFailed(i);
+        await wait(500);
+        if (token !== runToken) return;
+        running = false;
+        setButtons();
+        const out = nx < 0 || ny < 0 || nx >= stage.width || ny >= stage.height;
+        showMessage("😵", "ごつん！ " + (out ? "そとに でちゃいそう" : "かべに ぶつかったよ"),
+          `${i + 1}ばんめの ブロックで とまったよ。<br>もう いっかい やってみよう！`, [["↺ もう いっかい", retry]]);
+        return;
+      }
+      chara.x = nx; chara.y = ny;
+      drawChara();
+    }
+    await wait(STEP_MS);
+    if (token !== runToken) return;
+
+    if (stage.cells[chara.y][chara.x] === "goal") {
+      clearHighlights();
+      $("chara").classList.add("happy");
+      const reward = rewardClear(stageIndex);
+      renderStageButtons();
+      await wait(400);
+      if (token !== runToken) return;
+      running = false;
+      setButtons();
+      const buttons = [["もう いちど あそぶ", retry]];
+      if (stageIndex + 1 < STAGES.length) buttons.push(["つぎの ステージへ ▶", nextStage]);
+      showMessage("🎉", "クリア！", `${program.length}こ の ブロックで ゴールできたね！<br>${reward ? "🧱 +" + reward + (reward === 8 ? "（ぜんぶクリア +5！）" : "") : "クリアずみだよ。もう いちど できたね！"}`, buttons);
+      return;
+    }
+  }
+
+  // さいごまで うごいたけど ゴールじゃない
+  clearHighlights();
+  running = false;
+  setButtons();
+  showMessage("🙂", "おしい！ ゴールに とどかなかったね", "ブロックを たしたり かえたりして<br>もう いっかい やってみよう！", [["↺ もう いっかい", retry]]);
+}
+
+// program を、じっさいに うごく じゅんばんの リストに する（くりかえしを ひらく）
+//   かえりち: [{ i: program の ばんごう, cmd: "forward"など, loops: [{ ri, k, count }] }]
+//   loops は いま なんかいめ か（ri = くりかえしブロックの ばんごう）
+function buildSteps() {
+  let pos = 0;
+  function readSeq(inRepeat) {               // 「ここまで」まで（または さいごまで）よむ
+    const nodes = [];
+    while (pos < program.length) {
+      const t = typeOf(program[pos]);
+      if (t === "end") {
+        if (!inRepeat) throw "extraEnd";
+        pos++;
+        return nodes;
+      }
+      if (t === "repeat") {
+        if (inRepeat) throw "nested";        // くりかえしの なかに くりかえしは いれない（1だんまで）
+        const ri = pos++;
+        nodes.push({ ri, count: program[ri].count, body: readSeq(true) });
+      } else {
+        nodes.push({ i: pos++, cmd: t });
+      }
+    }
+    if (inRepeat) throw "noEnd";
+    return nodes;
+  }
+  const out = [];
+  let work = 0;                              // ねんのため：けいさんが おおすぎて かたまらない ように
+  function expand(nodes, loops) {
+    if (++work > MAX_STEPS * 20) throw "tooMany";
+    for (const n of nodes) {
+      if (n.body) {
+        for (let k = 1; k <= n.count; k++) expand(n.body, [...loops, { ri: n.ri, k, count: n.count }]);
+      } else {
+        if (out.length >= MAX_STEPS) throw "tooMany";
+        out.push({ i: n.i, cmd: n.cmd, loops });
+      }
+    }
+  }
+  expand(readSeq(false), []);
+  return out;
+}
+
+function retry() { hideMessage(); resetChara(); }
+function nextStage() { hideMessage(); program = []; renderProgram(); loadStage(stageIndex + 1); }
+
+function setButtons() {
+  runBtn.disabled = running;
+  $("clearAllBtn").disabled = running;
+  programEl.querySelectorAll(".mini").forEach((b) => b.disabled = running || b.dataset.off === "1");
+}
+
+function highlight(i, loops = []) {
+  clearHighlights();
+  clearProgress();
+  // いま うごいている くりかえしブロックに「2/3」のように なんかいめかを だす
+  loops.forEach(({ ri, k, count }) => {
+    const rli = programEl.children[ri];
+    if (!rli) return;
+    rli.classList.add("looping");
+    const p = rli.querySelector(".progress");
+    if (p) p.textContent = `${k}/${count} かいめ`;
+  });
+  const li = programEl.children[i];
+  if (li) { li.classList.add("running"); scrollToBlock(i, true); }
+}
+function markFailed(i) {
+  clearHighlights();
+  const li = programEl.children[i];
+  if (li) { li.classList.add("failed"); scrollToBlock(i, true); }
+}
+function clearHighlights() {
+  programEl.querySelectorAll("li").forEach((li) => li.classList.remove("running", "failed", "looping"));
+}
+function clearProgress() {
+  programEl.querySelectorAll(".progress").forEach((p) => p.textContent = "");
+}
+
+// ---------- メッセージ ----------
+function showMessage(icon, text, sub, buttons) {
+  $("msgIcon").textContent = icon;
+  $("msgText").textContent = text;
+  $("msgSub").innerHTML = sub;
+  const wrap = $("msgButtons");
+  wrap.innerHTML = "";
+  buttons.forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.className = "big-btn";
+    b.textContent = label;
+    b.onclick = fn;
+    wrap.appendChild(b);
+  });
+  $("overlay").classList.add("show");
+}
+function hideMessage() { $("overlay").classList.remove("show"); }
+
+// ---------- パレット ----------
+function makeBlock(type, tag = "button") {
+  const b = document.createElement(tag);
+  b.className = "block " + type;
+  b.innerHTML = `<span class="icon">${BLOCK_TYPES[type].icon}</span><span class="label">${BLOCK_TYPES[type].label}</span>`;
+  return b;
+}
+
+function renderPalette() {
+  const pal = $("palette");
+  Object.keys(BLOCK_TYPES).forEach((type) => {
+    const b = makeBlock(type);
+    b.draggable = true;
+    b.onclick = () => addBlock(type);
+    b.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", "new:" + type);
+      e.dataTransfer.effectAllowed = "copy";
+    });
+    pal.appendChild(b);
+  });
+}
+
+function addBlock(type, index = program.length) {
+  if (running) return;
+  if (program.length >= MAX_BLOCKS) {
+    showMessage("📦", "いっぱいだよ", `ブロックは ${MAX_BLOCKS}こ まで だよ`, [["わかった", hideMessage]]);
+    return;
+  }
+  program.splice(index, 0, type === "repeat" ? { type, count: REPEAT_DEFAULT } : type);
+  renderProgram(index);
+}
+
+// ---------- プログラムらん ----------
+// focusIndex を わたすと、その ブロックが みえる ところまで らんを スクロールする
+function renderProgram(focusIndex = null) {
+  const keepScroll = programEl.scrollTop;   // つくりなおしても スクロール いちを たもつ
+  programEl.innerHTML = "";
+  if (program.length === 0) {
+    programEl.innerHTML = '<div class="empty">ここに ブロックを<br>いれてね</div>';
+    programEl.scrollTop = 0;
+    return;
+  }
+  let depth = 0;                        // くりかえしの なかは すこし みぎに ずらす
+  program.forEach((item, i) => {
+    const type = typeOf(item);
+    if (type === "end") depth = Math.max(0, depth - 1);
+    const li = document.createElement("li");
+    li.draggable = true;
+    li.style.marginLeft = depth * 16 + "px";
+    if (type === "repeat") depth++;
+    const b = makeBlock(type, "div");   // なかに ボタンを いれるので div にする
+    b.insertAdjacentHTML("afterbegin", `<span class="num">${i + 1}</span>`);
+
+    const up = miniBtn("▲", "うえへ", i === 0, () => move(i, i - 1));
+    const down = miniBtn("▼", "したへ", i === program.length - 1, () => move(i, i + 1));
+    const del = miniBtn("✕", "けす", false, () => {
+      program.splice(i, 1);
+      renderProgram(Math.min(i, program.length - 1));   // けした ばしょの ブロックを みせる
+    });
+    b.append(up, down, del);
+
+    if (type === "repeat") {
+      // 2だんめ：「− 3かい ＋」で かいすうを きめる
+      const row = document.createElement("div");
+      row.className = "count-row";
+      const minus = miniBtn("−", "へらす", item.count <= REPEAT_MIN, () => { item.count--; renderProgram(i); });
+      const plus = miniBtn("＋", "ふやす", item.count >= REPEAT_MAX, () => { item.count++; renderProgram(i); });
+      const count = document.createElement("span");
+      count.className = "count";
+      count.textContent = `${item.count} かい`;
+      const progress = document.createElement("span");
+      progress.className = "progress";
+      row.append(minus, count, plus, progress);
+      b.appendChild(row);
+    }
+    li.appendChild(b);
+
+    li.addEventListener("dragstart", (e) => {
+      if (running) { e.preventDefault(); return; }
+      li.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", "move:" + i);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    li.addEventListener("dragend", () => { li.classList.remove("dragging"); clearDropMarks(); });
+    programEl.appendChild(li);
+  });
+  programEl.scrollTop = keepScroll;
+  if (focusIndex !== null) scrollToBlock(focusIndex, false);
+  setButtons();
+}
+
+// らんの なかだけを スクロールして i ばんめの ブロックを みせる（がめん ぜんたいは うごかさない）
+function scrollToBlock(i, smooth) {
+  const li = programEl.children[i];
+  if (!li || li.tagName !== "LI") return;
+  const pad = 14;                              // ひかる わく（outline）の ぶんの よゆう
+  const top = li.offsetTop - pad;
+  const bottom = li.offsetTop + li.offsetHeight + pad;
+  const viewTop = programEl.scrollTop;
+  const viewBottom = viewTop + programEl.clientHeight;
+  let target = null;
+  if (top < viewTop) target = top;
+  else if (bottom > viewBottom) target = bottom - programEl.clientHeight;
+  if (target === null) return;
+  programEl.scrollTo({ top: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
+}
+
+function miniBtn(text, title, off, fn) {
+  const b = document.createElement("button");
+  b.className = "mini";
+  b.textContent = text;
+  b.title = title;
+  b.dataset.off = off ? "1" : "0";
+  b.disabled = off || running;
+  b.onclick = (e) => { e.stopPropagation(); if (!running) fn(); };
+  return b;
+}
+
+function move(from, to) {
+  if (to < 0 || to >= program.length) return;
+  const [item] = program.splice(from, 1);
+  program.splice(to, 0, item);
+  renderProgram(to);   // うごかした ブロックを みせる
+}
+
+// ドロップする ばしょ（なんばんめの まえか）を けいさん
+function dropIndex(clientY) {
+  const items = [...programEl.querySelectorAll("li")];
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i].getBoundingClientRect();
+    if (clientY < r.top + r.height / 2) return i;
+  }
+  return items.length;
+}
+function clearDropMarks() {
+  programEl.querySelectorAll(".drop-before").forEach((el) => el.classList.remove("drop-before"));
+  programEl.classList.remove("dragover");
+}
+
+programEl.addEventListener("dragover", (e) => {
+  if (running) return;
+  e.preventDefault();
+  programEl.classList.add("dragover");
+  programEl.querySelectorAll(".drop-before").forEach((el) => el.classList.remove("drop-before"));
+  const idx = dropIndex(e.clientY);
+  const li = programEl.querySelectorAll("li")[idx];
+  if (li) li.classList.add("drop-before");
+});
+programEl.addEventListener("dragleave", (e) => {
+  if (!programEl.contains(e.relatedTarget)) clearDropMarks();
+});
+programEl.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const data = e.dataTransfer.getData("text/plain");
+  const idx = dropIndex(e.clientY);
+  clearDropMarks();
+  if (running || !data) return;
+  if (data.startsWith("new:")) {
+    const type = data.slice(4);
+    if (BLOCK_TYPES[type]) addBlock(type, idx);
+  } else if (data.startsWith("move:")) {
+    const from = Number(data.slice(5));
+    const to = idx > from ? idx - 1 : idx;
+    const [item] = program.splice(from, 1);
+    program.splice(to, 0, item);
+    renderProgram(to);
+  }
+});
+
+// ---------- ボタン ----------
+runBtn.onclick = run;
+resetBtn.onclick = () => { hideMessage(); resetChara(); };
+$("clearAllBtn").onclick = () => { if (!running) { program = []; renderProgram(); } };
+window.addEventListener("resize", () => { const el = $("chara"); if (el) { fitBoard(); drawChara(); } });
+
+// ---------- はじめる ----------
+updateTotal();
+renderPalette();
+renderProgram();
+loadStage(0);
+</script>
+</body>
+</html>

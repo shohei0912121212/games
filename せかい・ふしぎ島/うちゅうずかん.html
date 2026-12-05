@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>うちゅうずかん</title>
+<style>
+  :root { --bg:#141a3a; --panel:#f4e3b5; --ink:#0b1a10; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body {
+    margin:0; color:#fff;
+    background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.04) 46px 48px);
+    font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif;
+  }
+  rt { font-size:.55em; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 14px; background:rgba(0,0,0,.35); }
+  header a { color:#fff; text-decoration:none; border:2px solid #fff; padding:6px 10px; min-height:44px; display:inline-flex; align-items:center; }
+  .total { font-size:1.2rem; font-weight:bold; white-space:nowrap; }
+  main { max-width:800px; margin:auto; padding:8px; }
+  h1 { text-align:center; margin:0 0 6px; font-size:1.5rem; text-shadow:3px 3px #000; }
+  h2 { margin:0; font-size:1.2rem; line-height:1.7; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:10px; }
+  .btn {
+    font:inherit; font-weight:bold; font-size:1.05rem; color:var(--ink); background:#fff;
+    border:3px solid var(--ink); padding:6px 10px; min-height:48px;
+    box-shadow:0 4px var(--ink); cursor:pointer; touch-action:manipulation;
+  }
+  .btn:active:not([aria-disabled="true"]) { transform:translateY(3px); box-shadow:0 1px var(--ink); }
+  :focus-visible { outline:3px solid #005998; outline-offset:3px; }
+  h2:focus { outline:none; }
+  header a:focus-visible { outline-color:#ffd24d; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .menu { margin-top:10px; }
+  .menu .btn { min-height:68px; text-align:left; }
+  .menu small { display:block; margin-top:3px; font-weight:normal; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; }
+  .toolbar .btn { min-height:44px; font-size:.95rem; }
+  .question { text-align:center; margin-bottom:8px; }
+  .neg { color:#9a1723; text-decoration:underline; }
+  .answers { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .answers .btn { position:relative; padding:4px; }
+  .answers .btn[aria-disabled="true"] { cursor:default; }
+  .body { display:flex; flex-direction:column; align-items:center; gap:4px; line-height:1.5; }
+  .ball { position:relative; display:block; width:56px; height:56px; margin:4px; border-radius:50%; }
+  .ball::before { content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.3),transparent 45%,rgba(0,0,0,.4)); }
+  .p-sun::before { display:none; }
+  .p-sun { background:radial-gradient(circle at 40% 35%,#fff3a0,#ffb020 55%,#f06a10); box-shadow:0 0 12px 4px #ffb02099; }
+  .p-mercury { background:radial-gradient(circle at 30% 35%,#7d7870 0 8%,transparent 9%),radial-gradient(circle at 65% 62%,#827d76 0 12%,transparent 13%),radial-gradient(circle at 62% 25%,#8a857e 0 6%,transparent 7%),#aca79f; }
+  .p-venus { background:repeating-linear-gradient(160deg,#e8c36a 0 9px,#f4dc9c 9px 14px,#d9ad55 14px 19px); }
+  .p-earth { background:radial-gradient(ellipse at 32% 34%,#4cae52 0 18%,transparent 19%),radial-gradient(ellipse at 68% 66%,#4cae52 0 22%,transparent 23%),radial-gradient(22% 9% at 50% 13%,#fff 95%,transparent),#2f7fd6; }
+  .p-moon { background:radial-gradient(circle at 34% 30%,#b4b4ac 0 11%,transparent 12%),radial-gradient(circle at 66% 55%,#bcbcb4 0 15%,transparent 16%),radial-gradient(circle at 38% 72%,#b4b4ac 0 8%,transparent 9%),#deded6; }
+  .p-mars { background:radial-gradient(18% 8% at 50% 12%,#fff 95%,transparent),radial-gradient(ellipse at 40% 58%,#a8432a 0 20%,transparent 21%),#d9603b; }
+  .p-jupiter { background:radial-gradient(ellipse at 66% 68%,#b4472c 0 10%,transparent 11%),repeating-linear-gradient(0deg,#e6cfa8 0 7px,#b07c50 7px 12px,#d3a97c 12px 17px); }
+  .p-saturn { background:repeating-linear-gradient(0deg,#e6cf8e 0 8px,#c9a866 8px 13px); }
+  .p-uranus { background:linear-gradient(90deg,#a9e6ea,#7fcbd3); }
+  .p-neptune { background:radial-gradient(ellipse at 34% 40%,#243c9a 0 13%,transparent 14%),linear-gradient(180deg,#4f74ea,#2c48b4); }
+  .real { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:center; gap:10px; margin:8px 0; padding:10px; background:#141a3a; color:#fff; font-size:.85rem; line-height:1.6; }
+  .real .body { justify-content:flex-end; min-width:44px; }
+  .real .ball { margin:0; }
+  .misses { text-align:left; padding-left:1.4em; line-height:1.8; }
+  .ring::after { content:""; position:absolute; left:-12px; right:-12px; top:20px; height:16px; border:4px solid #a9895a; border-radius:50%; transform:rotate(-16deg); }
+  .mark { position:absolute; top:2px; right:5px; font-size:1.3rem; }
+  .btn.correct { background:#b6ea9d; border-color:#286628; }
+  .btn.incorrect { background:#f8cccc; border-color:#a22e2e; }
+  .btn.picked { background:#cfe6ff; }
+  .feedback { margin-top:10px; padding:5px 9px; background:#fff8e4; border:2px solid var(--ink); }
+  .feedback p { margin:2px 0 0; line-height:1.6; }
+  .bars { display:grid; grid-template-columns:auto 1fr auto; gap:2px 8px; align-items:center; font-size:.85rem; margin-top:4px; }
+  .bar { height:11px; background:#4a7fd6; min-width:2px; }
+  .bar-answer { background:#37833d; }
+  .distance-tools { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .distance-tools .sel { background:#ffd24d; }
+  .distance-row { display:grid; grid-template-columns:80px minmax(0,1fr) 112px; align-items:center; gap:6px; min-height:43px; font-size:.85rem; }
+  .distance-value { white-space:normal; word-break:normal; overflow-wrap:normal; }
+  .distance-part { display:inline-block; white-space:nowrap; }
+  .distance-track { position:relative; height:18px; border-left:2px solid var(--ink); background:repeating-linear-gradient(to right,#26386e22 0 calc(var(--step) - 1px),#26386e77 calc(var(--step) - 1px) var(--step)); }
+  .distance-bar { display:block; height:100%; background:#547ac1; }
+  .distance-tick { display:inline-block; position:absolute; top:-4px; height:26px; width:4px; background:#dc7d1c; transform:translateX(-50%); }
+  #distanceNote { line-height:1.6; font-size:.9rem; }
+  .distance-axis { margin:5px 0; font-size:.9rem; text-align:center; }
+  .line { display:flex; align-items:flex-end; gap:3px; margin-top:4px; font-size:.7rem; text-align:center; }
+  .line span { flex:1; border:2px solid transparent; padding:1px 0; overflow-wrap:anywhere; }
+  .line .on { background:#ffd24d; border-color:var(--ink); font-weight:bold; }
+  .next { display:block; margin:8px 0 3px auto; min-width:130px; background:#ffd24d; }
+  .album { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:8px; }
+  .album .locked { background:#ded8ca; }
+  .album .locked .ball { background:#999; }
+  .center { text-align:center; }
+  dl { display:grid; grid-template-columns:auto auto; gap:4px 16px; justify-content:center; }
+  dd { margin:0; text-align:left; }
+  @media (max-width:500px) {
+    .answers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .line { display:grid; grid-template-columns:repeat(4,1fr); }
+  }
+
+/* T25 G2: 共通の音スイッチ */
+header #snd{font:inherit;color:#fff;background:none;border:2px solid #fff;min-width:44px;min-height:44px;padding:6px 10px;flex-shrink:0;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+<button id="snd" aria-label="おとを きりかえる">🔊</button></header>
+<main>
+  <h1>🚀 うちゅうずかん</h1>
+  <section class="panel" id="home">
+    <h2 tabindex="-1">どれで あそぶ？</h2>
+    <div class="menu grid">
+      <button class="btn" data-mode="size">🪐 おおきさくらべ<small>いちばん <ruby>大<rt>おお</rt></ruby>きいのは？</small></button>
+      <button class="btn" data-mode="order">☀️ ならびじゅん<small><ruby>太陽<rt>たいよう</rt></ruby>から なんばんめ？</small></button>
+      <button class="btn" data-mode="trait">🔭 とくちょうクイズ<small>わっか・あつい・つき</small></button>
+      <button class="btn" id="openAlbum">📖 ずかん<small id="albumProgress"></small></button>
+    </div>
+  </section>
+  <section class="panel" id="difficulty" hidden>
+    <div class="toolbar"><button class="btn" data-home>← もどる</button><strong id="modeLabel"></strong></div>
+    <h2 tabindex="-1">むずかしさを えらぼう</h2>
+    <div id="levels" class="menu grid"></div>
+  </section>
+  <section class="panel" id="quiz" hidden>
+    <div class="toolbar"><button class="btn" id="quit">← もどる</button><span id="count"></span></div>
+    <h2 class="question" id="prompt" tabindex="-1"></h2>
+    <div id="answers" class="grid answers"></div>
+    <div id="feedback" class="feedback" hidden>
+      <strong id="verdict" tabindex="-1"></strong>
+      <div id="explain"></div>
+    </div>
+    <button class="btn next" id="next" hidden>つぎへ</button>
+  </section>
+  <section class="panel center" id="result" hidden>
+    <h2 tabindex="-1">おしまい！</h2>
+    <p id="resultScore"></p>
+    <p id="resultBest"></p>
+    <p id="resultReward"></p>
+    <div id="review"></div>
+    <div class="grid">
+      <button class="btn" id="again">もう 1<ruby>回<rt>かい</rt></ruby></button>
+      <button class="btn" data-home>ホーム</button>
+    </div>
+  </section>
+  <section class="panel" id="album" hidden>
+    <div class="toolbar"><button class="btn" data-home>← もどる</button><h2 tabindex="-1" id="albumCount"></h2></div>
+    <p class="center">クイズで あてた <ruby>星<rt>ほし</rt></ruby>が ずかんに のるよ。</p>
+    <div id="cards" class="album"></div>
+    <button class="btn next" id="openReal">🔍 ほんとうの <ruby>大<rt>おお</rt></ruby>きさ</button>
+    <button class="btn next" id="openDistance">☀️ <ruby>太陽<rt>たいよう</rt></ruby>からの きょり</button>
+  </section>
+  <section class="panel center" id="real" hidden>
+    <div class="toolbar"><button class="btn" id="backReal">← ずかん</button></div>
+    <h2 tabindex="-1">ほんとうの <ruby>大<rt>おお</rt></ruby>きさで くらべると</h2>
+    <div id="realBalls" class="real"></div>
+    <p id="realNote"></p>
+  </section>
+  <section class="panel" id="distance" hidden>
+    <div class="toolbar"><button class="btn" id="backDistance">← ずかん</button></div>
+    <h2 tabindex="-1"><ruby>太陽<rt>たいよう</rt></ruby>からの きょりを くらべよう</h2>
+    <div class="distance-tools"><button class="btn sel" id="distanceAll">8この <ruby>惑星<rt>わくせい</rt></ruby></button><button class="btn" id="distanceInner"><ruby>内<rt>うち</rt></ruby>がわ 4つを <ruby>大<rt>おお</rt></ruby>きく</button></div>
+    <p id="distanceAxis" class="distance-axis"></p><div id="distanceChart"></div><p id="distanceNote"></p>
+  </section>
+  <section class="panel center" id="detail" hidden>
+    <div class="toolbar"><button class="btn" id="backAlbum">← ずかん</button></div>
+    <h2 tabindex="-1" id="detailName"></h2>
+    <div id="detailBody"></div>
+  </section>
+</main>
+<script>
+// ===== 星のデータ =====
+// 出典：NASA Planetary Fact Sheet（直径 km、太陽からの距離 100万km、公転にかかる日数）
+// order は太陽に近い順の番号。太陽と月は null（ならびの問題に出さない）。
+const BODIES = [
+  ["sun","[太陽/たいよう]",null,1391000,null,null,"[自分/じぶん]で [光/ひか]っている [星/ほし]。まわりを [惑星/わくせい]が まわっているよ。"],
+  ["mercury","[水星/すいせい]",1,4879,57.9,88,"[惑星/わくせい]の [中/なか]で いちばん [小/ちい]さくて、[太陽/たいよう]に いちばん [近/ちか]いよ。"],
+  ["venus","[金星/きんせい]",2,12104,108.2,224.7,"ぶあつい [大気/たいき]（ガス）が ねつを にがさないので、[惑星/わくせい]で いちばん あついよ。"],
+  ["earth","[地球/ちきゅう]",3,12756,149.6,365.2,"わたしたちが すんでいる [星/ほし]。[表面/ひょうめん]に うみが あるよ。"],
+  ["moon","[月/つき]",null,3475,null,null,"[地球/ちきゅう]の まわりを まわっている [星/ほし]だよ。"],
+  ["mars","[火星/かせい]",4,6792,228,687,"[赤/あか]く [見/み]える [星/ほし]。[土/つち]に さびた [鉄/てつ]が まじっているよ。"],
+  ["jupiter","[木星/もくせい]",5,142984,778.5,4331,"[惑星/わくせい]の [中/なか]で いちばん [大/おお]きいよ。"],
+  ["saturn","[土星/どせい]",6,120536,1432,10747,"[大/おお]きな わっかが [目/め]じるし。わっかは [氷/こおり]や [岩/いわ]の つぶだよ。"],
+  ["uranus","[天王星/てんのうせい]",7,51118,2867,30589,"よこだおしに なって まわっている [星/ほし]だよ。"],
+  ["neptune","[海王星/かいおうせい]",8,49528,4515,59800,"[惑星/わくせい]の [中/なか]で [太陽/たいよう]から いちばん [遠/とお]いよ。"]
+].map(([id, name, order, diameter, distance, days, note]) => ({ id, name, order, diameter, distance, days, note }));
+const BY_ID = Object.fromEntries(BODIES.map(body => [body.id, body]));
+const PLANETS = BODIES.filter(body => body.order !== null).sort((a, b) => a.order - b.order);
+
+// とくちょうクイズ：[レベル, 問題, こたえ, まちがいの選択肢3つ, 解説]
+const TRAITS = [
+  [1,"[自分/じぶん]で [光/ひか]っている [星/ほし]は どれ？","sun",["earth","moon","mars"],"[太陽/たいよう]は [自分/じぶん]で [光/ひか]るよ。"],
+  [1,"わたしたちが すんでいる [星/ほし]は どれ？","earth",["mars","venus","moon"],"わたしたちの [星/ほし]は [地球/ちきゅう]だよ。"],
+  [1,"[地球/ちきゅう]の まわりを まわっている [星/ほし]は どれ？","moon",["sun","mars","venus"],"[月/つき]は [地球/ちきゅう]の まわりを まわるよ。","moon-orbit"],
+  [1,"[大/おお]きな わっかが [目/め]じるしの [星/ほし]は どれ？","saturn",["earth","mars","venus"],"[土星/どせい]の わっかは [氷/こおり]や [岩/いわ]の つぶだよ。"],
+  [1,"[赤/あか]く [見/み]える [星/ほし]は どれ？","mars",["earth","neptune","moon"],"[火星/かせい]の [土/つち]には さびた [鉄/てつ]が まじっているよ。"],
+  [1,"[惑星/わくせい]の [中/なか]で いちばん [大/おお]きいのは どれ？","jupiter",["earth","mars","saturn"],"[木星/もくせい]の はばは [地球/ちきゅう]の やく11こ[分/ぶん]だよ。"],
+  [1,"[惑星/わくせい]の [中/なか]で いちばん [小/ちい]さいのは どれ？","mercury",["mars","venus","earth"],"[水星/すいせい]が いちばん [小/ちい]さい [惑星/わくせい]だよ。"],
+  [1,"[太陽/たいよう]に いちばん [近/ちか]い [惑星/わくせい]は どれ？","mercury",["venus","earth","mars"],"[太陽/たいよう]の すぐ となりは [水星/すいせい]だよ。"],
+  [1,"[太陽/たいよう]から いちばん [遠/とお]い [惑星/わくせい]は どれ？","neptune",["jupiter","saturn","mars"],"いちばん [外/そと]がわは [海王星/かいおうせい]だよ。"],
+  [1,"[表面/ひょうめん]に [大/おお]きな うみが ある [星/ほし]は どれ？","earth",["moon","mars","mercury"],"[地球/ちきゅう]の [表面/ひょうめん]は うみが [陸/りく]より ひろいよ。"],
+  [1,"[人/ひと]が おりて [歩/ある]いたことが ある [星/ほし]は どれ？","moon",["mars","venus","sun"],"1969[年/ねん]に [人/ひと]が [月/つき]を [歩/ある]いたよ。"],
+  [2,"[惑星/わくせい]の [中/なか]で いちばん あついのは どれ？","venus",["mercury","mars","jupiter"],"[金星/きんせい]は ぶあつい [大気/たいき]（ガス）が ねつを にがさないので、[水星/すいせい]より あついよ。"],
+  [2,"1[年/ねん]（[太陽/たいよう]を 1しゅう）が いちばん みじかい [惑星/わくせい]は どれ？","mercury",["venus","earth","neptune"],"[水星/すいせい]は やく88[日/にち]で 1しゅうするよ。"],
+  [2,"[太陽/たいよう]を 1しゅうするのに いちばん [長/なが]く かかるのは どれ？","neptune",["jupiter","saturn","uranus"],"[海王星/かいおうせい]は やく164[年/ねん] かかるよ。"],
+  [2,"つぎの うち、わっかが ある [惑星/わくせい]は どれ？","jupiter",["mars","venus","earth"],"[木星/もくせい]にも うすい わっかが あるよ。"],
+  [2,"よこだおしに なって まわっている [惑星/わくせい]は どれ？","uranus",["earth","jupiter","mars"],"[天王星/てんのうせい]は ころがるような かたむきだよ。"],
+  [2,"つきが 2つ ある [惑星/わくせい]は どれ？","mars",["earth","venus","mercury"],"[火星/かせい]には フォボスと ダイモスの 2つが あるよ。"],
+  [3,"つぎの うち、わっかが ある [惑星/わくせい]は どれ？","neptune",["mars","mercury","earth"],"[海王星/かいおうせい]にも うすい わっかが あるよ。"],
+  [3,"つぎの うち、わっかが ある [惑星/わくせい]は どれ？","uranus",["venus","mercury","mars"],"[天王星/てんのうせい]にも ほそい わっかが あるよ。"],
+  [3,"[大/おお]きさが [地球/ちきゅう]に いちばん [近/ちか]い [惑星/わくせい]は どれ？","venus",["mars","mercury","neptune"],"[金星/きんせい]は [地球/ちきゅう]と ほとんど [同/おな]じ [大/おお]きさだよ。"],
+  [3,"つきが 1つも ない [惑星/わくせい]は どれ？","venus",["earth","mars","jupiter"],"[金星/きんせい]と [水星/すいせい]には つきが ないよ。"],
+  // T15追加：NASA Moonlight / Earth Facts / Planetary Fact Sheet（READMEに対応表）。
+  [1,"[地球/ちきゅう]を まわり、[太陽/たいよう]の [光/ひかり]を はねかえして かがやくのは？","moon",["sun","mars","venus"],"[月/つき]は [自分/じぶん]では [光/ひか]らず、[太陽/たいよう]の [光/ひかり]を はねかえすよ。","moon-orbit"],
+  [1,"うちゅうふく なしで、わたしたちが いきを できるのは？","earth",["moon","mars","venus"],"[地球/ちきゅう]の [空気/くうき]には、いきに [必要/ひつよう]な [酸素/さんそ]が あるよ。"],
+  [1,"[太陽/たいよう]を 1しゅうするのが やく365[日/にち]の [惑星/わくせい]は？","earth",["mercury","mars","neptune"],"[地球/ちきゅう]は やく365[日/にち]で [太陽/たいよう]を 1しゅうするよ。これが 1[年/ねん]だよ。"],
+  [1,"この [中/なか]で、[地球/ちきゅう]より [大/おお]きい [惑星/わくせい]は？","jupiter",["mercury","venus","mars"],"[木星/もくせい]の はばは、[地球/ちきゅう]の やく11こ[分/ぶん]も あるよ。"],
+  [1,"この [中/なか]で、[地球/ちきゅう]より [小/ちい]さい [惑星/わくせい]は？","mars",["jupiter","saturn","neptune"],"[火星/かせい]の はばは [地球/ちきゅう]の はんぶんくらい。[木星/もくせい]たちは [地球/ちきゅう]より [大/おお]きいよ。"],
+  [1,"[水星/すいせい]の つぎに、[太陽/たいよう]に [近/ちか]い [惑星/わくせい]は？","venus",["earth","mars","neptune"],"[太陽/たいよう]から [水星/すいせい]、[金星/きんせい]、[地球/ちきゅう]の じゅんだよ。","venus-position"],
+  [1,"[地球/ちきゅう]の すぐ [内/うち]がわ（[太陽/たいよう]の ほう）の [惑星/わくせい]は？","venus",["mercury","mars","saturn"],"[金星/きんせい]は [地球/ちきゅう]より ひとつ [内/うち]がわを まわるよ。","venus-position"],
+  [1,"[地球/ちきゅう]の すぐ [外/そと]がわの [惑星/わくせい]は？","mars",["venus","jupiter","neptune"],"[地球/ちきゅう]の つぎは [火星/かせい]。その つぎが [木星/もくせい]だよ。","mars-position"],
+  [1,"[地球/ちきゅう]と [木星/もくせい]の あいだに ある [惑星/わくせい]は？","mars",["mercury","venus","saturn"],"[地球/ちきゅう]、[火星/かせい]、[木星/もくせい]の じゅんに ならぶよ。","mars-position"]
+].map(([level, text, answer, others, note, family], index) => ({ level, text, answer, others, note, index, family:family || "trait:" + index }));
+
+const MODES = { size:"おおきさくらべ", order:"ならびじゅん", trait:"とくちょうクイズ" };
+const LEVELS = {
+  easy:{ label:"🌱 かんたん", number:1 },
+  normal:{ label:"🌍 ふつう", number:2 },
+  hard:{ label:"🔥 むずかしい", number:3 }
+};
+const TOTAL = 10;
+const SIZE_RATIO = { easy:2, normal:1.15, hard:1 };
+
+function shuffle(values, random) {
+  const items = [...values];
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function sizeQuestion(level, random) {
+  const pool = level === "easy" ? BODIES.filter(b => b.id !== "sun") : [...PLANETS, BY_ID.moon];
+  for (;;) {
+    const options = shuffle(pool, random).slice(0, 4);
+    const smallest = random() < 0.3;
+    const sorted = [...options].sort((a, b) => b.diameter - a.diameter);
+    const [first, second] = smallest ? [sorted[3], sorted[2]] : [sorted[0], sorted[1]];
+    const ratio = Math.max(first.diameter, second.diameter) / Math.min(first.diameter, second.diameter);
+    if (ratio < SIZE_RATIO[level]) continue;
+    return { kind:"size", smallest, answer:first.id, options:options.map(b => b.id),
+      key:options.map(b => b.id).sort().join() + smallest };
+  }
+}
+
+function orderQuestion(level, random) {
+  if (level === "normal") {
+    const type = ["nth", "inside", "outside"][Math.floor(random() * 3)];
+    const min = type === "inside" ? 2 : 1;
+    const max = type === "outside" ? 7 : 8;
+    const base = min + Math.floor(random() * (max - min + 1));
+    const target = PLANETS[base - 1 + (type === "inside" ? -1 : type === "outside" ? 1 : 0)];
+    const others = shuffle(PLANETS.filter(p => p !== target && (type === "nth" || p.order !== base)), random).slice(0, 3);
+    return { kind:type, base, answer:target.id, options:shuffle([target, ...others], random).map(p => p.id), key:type + base };
+  }
+  const options = shuffle(PLANETS, random).slice(0, 4);
+  const sorted = [...options].sort((a, b) => a.order - b.order);
+  const ids = options.map(p => p.id);
+  if (level === "hard") {
+    return { kind:"sort", answer:sorted.map(p => p.id), options:ids, key:sorted.map(p => p.id).join() };
+  }
+  const far = random() < 0.5;
+  return { kind:"near", far, answer:sorted[far ? 3 : 0].id, options:ids, key:sorted.map(p => p.id).join() + far };
+}
+
+function traitRound(level, random) {
+  const max = LEVELS[level].number;
+  const seen = new Set();
+  const families = new Set();
+  const pool = shuffle(TRAITS.filter(t => t.level <= max), random).filter(t => {
+    if (seen.has(t.text) || families.has(t.family)) return false;
+    seen.add(t.text); families.add(t.family); return true;
+  });
+  // ふつう・むずかしいは、そのレベルで ふえた問題を先に入れる
+  pool.sort((a, b) => (b.level > 1) - (a.level > 1));
+  const picked = max === 1 ? pool.slice(0, TOTAL) :
+    [...pool.filter(t => t.level > 1).slice(0, 6), ...pool.filter(t => t.level === 1)].slice(0, TOTAL);
+  return shuffle(picked, random).map(t => ({
+    kind:"trait", text:t.text, note:t.note, answer:t.answer, family:t.family,
+    options:shuffle([t.answer, ...t.others], random), key:String(t.index)
+  }));
+}
+
+function makeRound(mode, level, random = Math.random) {
+  if (mode === "trait") return traitRound(level, random);
+  const make = mode === "size" ? sizeQuestion : orderQuestion;
+  const questions = new Map();
+  while (questions.size < TOTAL) {
+    const question = make(level, random);
+    questions.set(question.key, question);
+  }
+  return [...questions.values()];
+}
+
+function distanceRows(inner = false) {
+  const max = inner ? 300 : 5000; // 100万km単位。全体50億／内側3億。
+  return PLANETS.filter(p => !inner || p.order <= 4).map(p => ({id:p.id, km:p.distance * 1e6, fraction:p.distance / max}));
+}
+function distanceLabel(km) {
+  const man = Math.round(km / 1e4), oku = Math.floor(man / 1e4);
+  return (oku ? oku + "おく" : "") + (man % 10000 ? man % 10000 + "まん" : "") + " km";
+}
+// 「おく」の後だけ改行可能にし、「まん km」は一緒に保つ。
+function distanceParts(km) {
+  const man = Math.round(km / 1e4), oku = Math.floor(man / 1e4), rest = man % 10000;
+  return oku && rest ? [oku + "おく", rest + "まん km"] : [distanceLabel(km)];
+}
+
+// ===== 保存と画面 =====
+const SAVE_KEY = "manabi_craft_v1";
+const $ = id => document.getElementById(id);
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }
+  catch { return {}; }
+}
+function save(record) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(record)); }
+  catch { /* 保存できない場合も、いまのゲームは続けられる。 */ }
+}
+function objectOrEmpty(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+function data() {
+  const record = objectOrEmpty(load());
+  record.blocks ??= 0;
+  record.uchu = objectOrEmpty(record.uchu);
+  record.uchu.stamps = objectOrEmpty(record.uchu.stamps);
+  record.uchu.best = objectOrEmpty(record.uchu.best);
+  return record;
+}
+
+let audio;
+function playCorrect() {
+  if (data().sound === false) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+    [660, 880].forEach((frequency, index) => {
+      const time = audio.currentTime + index * .09;
+      const oscillator = audio.createOscillator();
+      const volume = audio.createGain();
+      oscillator.type = "square";
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(.035, time);
+      volume.gain.exponentialRampToValueAtTime(.001, time + .12);
+      oscillator.connect(volume).connect(audio.destination);
+      oscillator.start(time);
+      oscillator.stop(time + .12);
+    });
+  } catch { /* スピーカーがなくても遊べる。 */ }
+}
+
+function ruby(text) {
+  return text.replace(/\[([^/\]]+)\/([^\]]+)\]/g, "<ruby>$1<rt>$2</rt></ruby>");
+}
+const nameOf = id => ruby(BY_ID[id].name);
+function tile(id) {
+  const body = BY_ID[id];
+  const ring = id === "saturn" ? " ring" : "";
+  return '<span class="body"><span class="ball p-' + id + ring + '" aria-hidden="true"></span><span>' + nameOf(id) + "</span></span>";
+}
+
+let mode, level, questions, index, score, picks, lastCard, misses;
+let phase = "home";
+
+function show(id, focus = true) {
+  for (const view of document.querySelectorAll("main > section")) view.hidden = view.id !== id;
+  if (focus) $(id).querySelector("h2").focus({ preventScroll:true });
+  scrollTo(0, 0);
+}
+function updateHome() {
+  const record = data();
+  const count = BODIES.filter(b => record.uchu.stamps[b.id] === true).length;
+  $("albumProgress").textContent = "スタンプ " + count + " / " + BODIES.length;
+  $("total").textContent = record.blocks;
+}
+function home() {
+  phase = "home";
+  updateHome();
+  show("home");
+}
+function chooseLevel(selected) {
+  mode = selected;
+  phase = "difficulty";
+  $("modeLabel").textContent = MODES[mode];
+  const best = data().uchu.best;
+  $("levels").replaceChildren(...Object.entries(LEVELS).map(([key, settings]) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.level = key;
+    const points = best[mode + ":" + key];
+    button.innerHTML = settings.label + "<small>" + TOTAL + "もん" + (Number.isInteger(points) ? " · ベスト " + points : "") + "</small>";
+    button.addEventListener("click", () => start(key));
+    return button;
+  }));
+  show("difficulty");
+}
+function start(selected) {
+  level = selected;
+  questions = makeRound(mode, level);
+  index = 0;
+  score = 0;
+  misses = [];
+  show("quiz", false);
+  render();
+}
+
+function questionText(q) {
+  if (q.kind === "trait") return ruby(q.text);
+  if (q.kind === "size") {
+    return ruby(q.smallest ? 'いちばん <span class="neg">[小/ちい]さい</span>のは どれ？' : "いちばん [大/おお]きいのは どれ？");
+  }
+  if (q.kind === "near") {
+    return ruby("[太陽/たいよう]に いちばん " + (q.far ? '<span class="neg">[遠/とお]い</span>' : "[近/ちか]い") + "のは どれ？");
+  }
+  if (q.kind === "sort") return ruby("[太陽/たいよう]に [近/ちか]い じゅんに タップしよう");
+  if (q.kind === "nth") return ruby("[太陽/たいよう]から " + q.base + "ばんめの [惑星/わくせい]は どれ？");
+  return nameOf(PLANETS[q.base - 1].id) + ruby("の すぐ " + (q.kind === "inside" ? "[内/うち]がわ（[太陽/たいよう]の ほう）" : "[外/そと]がわ") + "は どれ？");
+}
+
+function render() {
+  const q = questions[index];
+  phase = "answer";
+  picks = [];
+  $("count").textContent = (index + 1) + " / " + TOTAL + " もん";
+  $("prompt").innerHTML = questionText(q);
+  $("feedback").hidden = true;
+  $("next").hidden = true;
+  $("next").textContent = index + 1 === TOTAL ? "けっかを みる" : "つぎへ";
+  $("answers").replaceChildren(...q.options.map(id => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.answer = id;
+    button.innerHTML = tile(id);
+    button.addEventListener("click", () => tap(button));
+    return button;
+  }));
+  show("quiz", false);
+  $("prompt").focus({ preventScroll:true });
+}
+
+function mark(button, text, className) {
+  const label = document.createElement("span");
+  label.className = "mark";
+  label.textContent = text;
+  button.append(label);
+  if (className) button.classList.add(className);
+}
+
+function tap(button) {
+  if (phase !== "answer") return;
+  const q = questions[index];
+  const id = button.dataset.answer;
+  if (q.kind !== "sort") return finishQuestion(id === q.answer, id);
+  // ならべかえ：もう一度タップすると取り消し。4つ そろったら答え合わせ
+  picks = picks.includes(id) ? picks.filter(p => p !== id) : [...picks, id];
+  for (const other of $("answers").children) {
+    other.querySelector(".mark")?.remove();
+    const position = picks.indexOf(other.dataset.answer);
+    other.classList.toggle("picked", position >= 0);
+    if (position >= 0) mark(other, String(position + 1));
+  }
+  if (picks.length === q.options.length) finishQuestion(picks.join() === q.answer.join());
+}
+
+function explanation(q) {
+  if (q.kind === "trait") return "<p>" + ruby(q.note) + "</p>";
+  if (q.kind === "size") {
+    const sorted = q.options.map(id => BY_ID[id]).sort((a, b) => b.diameter - a.diameter);
+    return '<div class="bars">' + sorted.map(b =>
+      "<span>" + ruby(b.name) + '</span><span><span class="bar' + (b.id === q.answer ? ' bar-answer' : '') + '" style="display:block;width:' + (b.diameter / sorted[0].diameter * 100) + '%"></span></span><span>' +
+      b.diameter.toLocaleString("ja-JP", {useGrouping:false}) + " km</span>").join("") +
+      "</div><p>" + ruby("[長/なが]い ぼうほど、[星/ほし]の はばが [大/おお]きいよ。みどりは こたえ。") + "</p>";
+  }
+  const on = Array.isArray(q.answer) ? q.answer : [q.answer];
+  return "<p>" + ruby("[太陽/たいよう]から [近/ちか]い じゅん（ひだりから）") + '</p><div class="line">' +
+    PLANETS.map(p => '<span class="' + (on.includes(p.id) ? "on" : "") + '">' + p.order + "<br>" + ruby(p.name) + "</span>").join("") + "</div>";
+}
+
+function finishQuestion(correct, selected) {
+  const q = questions[index];
+  phase = "review";
+  if (correct) {
+    score++;
+    const record = data();
+    record.blocks++;
+    for (const id of [].concat(q.answer)) record.uchu.stamps[id] = true;
+    save(record);
+    $("total").textContent = record.blocks;
+    playCorrect();
+  } else {
+    misses.push(questionText(q) + " → <strong>" + [].concat(q.answer).map(nameOf).join(" → ") + "</strong>");
+  }
+  for (const button of $("answers").children) {
+    button.setAttribute("aria-disabled", "true");
+    if (q.kind === "sort") continue;
+    if (button.dataset.answer === q.answer) mark(button, "○", "correct");
+    else if (button.dataset.answer === selected) mark(button, "×", "incorrect");
+  }
+  const answerText = [].concat(q.answer).map(nameOf).join(" → ");
+  $("verdict").innerHTML = (correct ? "○ せいかい！ " : "こたえ：") + answerText;
+  $("explain").innerHTML = explanation(q);
+  $("feedback").hidden = false;
+  $("next").hidden = false;
+  $("verdict").tabIndex = -1;
+  $("verdict").focus({ preventScroll:true });
+}
+
+function next() {
+  if (phase !== "review") return;
+  if (++index < TOTAL) return render();
+  phase = "result";
+  const record = data();
+  const key = mode + ":" + level;
+  const best = Math.max(record.uchu.best[key] ?? 0, score);
+  const bonus = score === TOTAL ? 5 : 0;
+  record.uchu.best[key] = best;
+  record.blocks += bonus;
+  save(record);
+  $("total").textContent = record.blocks;
+  $("resultScore").textContent = TOTAL + "もん ちゅう " + score + "もん せいかい！";
+  $("resultBest").textContent = "ベスト " + best + " / " + TOTAL;
+  $("resultReward").textContent = "🧱 +" + (score + bonus) + (bonus ? "（ぜんもん せいかいで ＋5）" : "");
+  $("review").innerHTML = misses.length
+    ? ruby("<p>まちがえた もんだいの こたえ</p>") + '<ul class="misses">' + misses.map(m => "<li>" + m + "</li>").join("") + "</ul>"
+    : "<p>🌟 パーフェクト！</p>";
+  show("result");
+}
+
+function openAlbum() {
+  phase = "album";
+  const stamps = data().uchu.stamps;
+  $("albumCount").textContent = "ずかん " + BODIES.filter(b => stamps[b.id] === true).length + " / " + BODIES.length;
+  $("cards").replaceChildren(...BODIES.map(body => {
+    const open = stamps[body.id] === true;
+    const button = document.createElement("button");
+    button.className = open ? "btn" : "btn locked";
+    button.disabled = !open;
+    button.innerHTML = open ? tile(body.id) : '<span class="body"><span class="ball" aria-hidden="true"></span><span>？</span></span>';
+    button.addEventListener("click", () => { lastCard = button; openDetail(body); });
+    return button;
+  }));
+  show("album");
+}
+
+function openDetail(body) {
+  phase = "detail";
+  $("detailName").innerHTML = tile(body.id);
+  const rows = [["はば", "やく " + body.diameter.toLocaleString("ja-JP") + " km"]];
+  if (body.order !== null) {
+    rows.push([ruby("[太陽/たいよう]から"), body.order + "ばんめ"]);
+    rows.push([ruby("[太陽/たいよう]を 1しゅう"), body.days < 700 ? "やく " + Math.round(body.days) + ruby("[日/にち]") : "やく " + Math.round(body.days / 365.25) + ruby("[年/ねん]")]);
+  }
+  $("detailBody").innerHTML = "<dl>" + rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl><p>" + ruby(body.note) + "</p>";
+  show("detail");
+}
+
+// 惑星と月を、直径の比のとおりに並べる（木星のはばを基準にする）
+function openReal() {
+  phase = "real";
+  show("real");
+  const largest = Math.min(150, $("realBalls").clientWidth - 24);
+  const order = ["mercury","venus","earth","moon","mars","jupiter","saturn","uranus","neptune"];
+  $("realBalls").replaceChildren(...order.map(id => {
+    const item = document.createElement("span");
+    item.className = "body";
+    const px = BY_ID[id].diameter / BY_ID.jupiter.diameter * largest;
+    item.innerHTML = '<span class="ball p-' + id + '" style="width:' + px + "px;height:" + px + 'px" aria-hidden="true"></span><span>' + nameOf(id) + "</span>";
+    return item;
+  }));
+  $("realNote").innerHTML = ruby("[太陽/たいよう]は 大きすぎて 入らないよ。はばは [木星/もくせい]の やく10こ[分/ぶん]、[地球/ちきゅう]の やく109こ[分/ぶん]！").replace("大き", "<ruby>大<rt>おお</rt></ruby>き");
+}
+
+function openDistance(inner = false) {
+  phase = "distance"; show("distance");
+  $("distanceAll").classList.toggle("sel", !inner);
+  $("distanceInner").classList.toggle("sel", inner);
+  $("distanceAxis").innerHTML = ruby(inner ? "ひだりが [太陽/たいよう]。1めもり＝1おく km（0〜3おく）" : "ひだりが [太陽/たいよう]。1めもり＝10おく km（0〜50おく）");
+  $("distanceChart").innerHTML = distanceRows(inner).map(row =>
+    '<div class="distance-row" data-distance="' + row.id + '"><span>' + nameOf(row.id) + '</span><div class="distance-track" style="--step:' + (inner ? 100/3 : 20) + '%"><span class="distance-bar" style="width:' + row.fraction * 100 + '%"></span><span class="distance-tick" style="left:' + row.fraction * 100 + '%"></span></div><span class="distance-value">' + distanceParts(row.km).map(part => '<span class="distance-part">' + part + '</span>').join('<wbr>') + '</span></div>'
+  ).join("");
+  $("distanceNote").innerHTML = ruby(inner ? "[内/うち]がわ4つだけ、めもりを [大/おお]きくしたよ。[水星/すいせい]から [火星/かせい]の あいだも くらべよう。" : "[内/うち]がわ4つは、[太陽/たいよう]の そばに ぎゅっと [集/あつ]まっているね。");
+  $("distanceNote").innerHTML += '<br>' + ruby("きょりは [平均/へいきん]の めやす。[星/ほし]の [大/おお]きさや、きどうの かたちを あらわす [図/ず]では ないよ。");
+}
+
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => chooseLevel(b.dataset.mode)));
+document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", home));
+$("quit").addEventListener("click", () => chooseLevel(mode));
+$("next").addEventListener("click", next);
+$("again").addEventListener("click", () => start(level));
+$("openAlbum").addEventListener("click", openAlbum);
+$("backAlbum").addEventListener("click", () => { phase = "album"; show("album", false); lastCard?.focus(); });
+$("openReal").addEventListener("click", openReal);
+$("backReal").addEventListener("click", openAlbum);
+$("openDistance").addEventListener("click", () => openDistance());
+$("distanceAll").addEventListener("click", () => openDistance(false));
+$("distanceInner").addEventListener("click", () => openDistance(true));
+$("backDistance").addEventListener("click", openAlbum);
+updateHome();
+
+// T25 SOUND START
+function t25SoundLabel(){const b=document.getElementById('snd'),on=load().sound!==false;b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));}
+document.getElementById('snd').onclick=()=>{const d=load();d.sound=d.sound===false;save(d);t25SoundLabel();};
+window.addEventListener('pageshow',t25SoundLabel);
+window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)t25SoundLabel();});
+t25SoundLabel();
+// T25 SOUND END
+</script>
+</body>
+</html>

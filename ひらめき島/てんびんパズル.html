@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>てんびんパズル</title>
+<style>
+  :root { --panel:#f4e3b5; --ink:#0b1a10; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body { margin:0; color:#fff; background:#3d2c57 repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+         font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; }
+  rt { font-size:.55em; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:6px 14px; background:rgba(0,0,0,.3); }
+  header a { color:#fff; text-decoration:none; border:2px solid #fff; padding:6px 10px; min-height:44px; display:inline-flex; align-items:center; }
+  .total { font-size:1.2rem; font-weight:bold; }
+  main { max-width:800px; margin:auto; padding:8px; }
+  h1 { text-align:center; margin:0 0 6px; font-size:1.5rem; text-shadow:3px 3px #000; }
+  h2 { margin:0; font-size:1.15rem; line-height:1.7; }
+  h2:focus { outline:none; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:10px; }
+  .btn { font:inherit; font-weight:bold; color:var(--ink); background:#fff; border:3px solid var(--ink); padding:6px 10px;
+         min-height:48px; box-shadow:0 4px var(--ink); cursor:pointer; touch-action:manipulation; }
+  .btn:focus-visible { outline:3px solid #005998; outline-offset:3px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .menu { margin-top:10px; }
+  .menu .btn { min-height:68px; text-align:left; }
+  .menu small { display:block; margin-top:3px; font-weight:normal; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; }
+  .question { text-align:center; }
+  .scales { display:flex; justify-content:center; gap:6px; margin:6px 0 10px; }
+  .scales svg { flex:1 1 0; min-width:0; max-width:300px; background:#fff8e4; border:2px solid var(--ink); }
+  .answers { display:flex; gap:10px; justify-content:center; }
+  .answers .btn { position:relative; flex:1; max-width:150px; font-size:1.3rem; padding:6px 2px; min-height:60px; }
+  .answers svg { width:44px; height:44px; display:block; margin:auto; }
+  .answers small { display:block; font-size:.8rem; }
+  .mark { position:absolute; top:0; right:5px; font-size:1.3rem; }
+  .btn.correct { background:#b6ea9d; border-color:#286628; }
+  .btn.incorrect { background:#f8cccc; border-color:#a22e2e; }
+  .feedback { margin-top:10px; padding:6px 10px; background:#fff8e4; border:2px solid var(--ink); }
+  .feedback p { margin:3px 0; line-height:1.6; }
+  .next { display:block; margin:6px 0 4px auto; min-width:120px; background:#ffd24d; }
+  .center { text-align:center; }
+  @media (max-width:500px) {
+    .scales { flex-direction:column; align-items:center; }
+    .scales svg { flex:none; width:100%; max-width:220px; }
+    /* 4台は 2れつ×2だん。問題の絵と えらぶボタンを 1画面で見くらべる */
+    .scales.four { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .scales.four svg { max-width:none; }
+    .answers { gap:6px; }
+    .answers .btn { flex:1 1 0; min-width:0; }
+    .answers svg { width:40px; height:40px; }
+    .answers small { font-size:.72rem; }
+    .mark { font-size:1rem; right:2px; top:-3px; }
+  }
+
+/* T25 G2: 共通の音スイッチ */
+header #snd{font:inherit;color:#fff;background:none;border:2px solid #fff;min-width:44px;min-height:44px;padding:6px 10px;flex-shrink:0;cursor:pointer}
+</style>
+</head>
+<body>
+<header><a href="../index.html">← しまメニュー</a><span class="total">🧱 <span id="total">0</span></span><button id="snd" aria-label="おとを きりかえる">🔊</button></header>
+<main>
+  <h1>⚖️ てんびんパズル</h1>
+  <section class="panel" id="home">
+    <h2 tabindex="-1">どれで あそぶ？</h2>
+    <div class="menu grid">
+      <button class="btn" data-mode="order">🏋️ おもさ くらべ<small>いちばん おもいのは どれ？</small></button>
+      <button class="btn" data-mode="value">🧮 なんこぶん？<small>つりあいから かんがえよう</small></button>
+    </div>
+  </section>
+  <section class="panel" id="difficulty" hidden>
+    <div class="toolbar"><button class="btn" data-home>← もどる</button><strong id="modeLabel"></strong></div>
+    <h2 tabindex="-1">むずかしさを えらぼう</h2>
+    <div id="levels" class="menu grid"></div>
+  </section>
+  <section class="panel" id="quiz" hidden>
+    <div class="toolbar"><button class="btn" id="quit">← もどる</button><span id="count"></span></div>
+    <h2 class="question" id="prompt" tabindex="-1"></h2>
+    <div class="scales" id="scales"></div>
+    <div id="answers" class="answers"></div>
+    <div id="feedback" class="feedback" hidden><strong id="verdict"></strong><p id="explain"></p></div>
+    <button class="btn next" id="next" hidden>つぎへ</button>
+  </section>
+  <section class="panel center" id="result" hidden>
+    <h2 tabindex="-1">おしまい！</h2>
+    <p id="resultScore"></p><p id="resultBest"></p><p id="resultReward"></p>
+    <div class="grid"><button class="btn" id="again">もう 1<ruby>回<rt>かい</rt></ruby></button><button class="btn" data-home>ホーム</button></div>
+  </section>
+</main>
+<script>
+// ===== 問題の生成 =====
+// てんびん1つは { left:[品物…], right:[品物…] }。品物は 0〜4 の番号、"u" は1こぶんの ブロック。
+const ITEMS = [
+  { name:"まる", color:"#e05d5d" }, { name:"しかく", color:"#4a9be0" }, { name:"さんかく", color:"#5cb85c" },
+  { name:"ほし", color:"#e8b23d" }, { name:"ハート", color:"#c76bd3" }
+];
+const MODES = { order:"おもさ くらべ", value:"なんこぶん？" };
+const LEVELS = {
+  easy:{ label:"🌱 かんたん", items:3, note:{ order:"3しゅるい", value:"じゅんに おきかえる" } },
+  normal:{ label:"🌍 ふつう", items:4, note:{ order:"4しゅるい", value:"おなじ ものを とりのぞく" } },
+  hard:{ label:"🔥 むずかしい", items:5, note:{ order:"5しゅるい", value:"3しゅるいを じゅんに とく" } }
+};
+const TOTAL = 10;
+
+function shuffle(values, random) {
+  const items = [...values];
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+const int = (min, max, random) => min + Math.floor(random() * (max - min + 1));
+const units = n => Array(n).fill("u");
+
+function orderQuestion(level, random) {
+  const count = LEVELS[level].items;
+  const ranking = shuffle([0, 1, 2, 3, 4], random).slice(0, count); // おもい順
+  const scales = shuffle(ranking.slice(1).map((light, i) => {
+    const heavy = ranking[i];
+    return random() < 0.5 ? { left:[heavy], right:[light], tilt:-1 } : { left:[light], right:[heavy], tilt:1 };
+  }), random);
+  const asks = level === "easy" ? ["first", "last"] : ["first", "last", "second"];
+  const ask = asks[int(0, asks.length - 1, random)];
+  const answer = ranking[ask === "first" ? 0 : ask === "last" ? count - 1 : 1];
+  return { kind:"order", ask, ranking, scales, options:shuffle(ranking, random), answer,
+    key:ranking.join("") + ask };
+}
+
+function valueQuestion(level, random) {
+  const [a, b, c] = shuffle([0, 1, 2, 3, 4], random);
+  let scales, target, answer, steps, weights;
+  if (level === "easy") {
+    // B＝ブロックn こ、A＝B が k こ → A は？
+    const n = int(2, 4, random), k = int(2, 3, random);
+    weights = { [a]:n * k, [b]:n };
+    scales = [{ left:[b], right:units(n) }, { left:[a], right:Array(k).fill(b) }];
+    target = a;
+    steps = [[b, n], [a, n * k]];
+  } else if (level === "normal") {
+    // A＋B＝x、A＋A＋B＝y → A は y−x
+    const wa = int(2, 5, random);
+    let wb = int(1, 4, random);
+    if (wb === wa) wb = wa + 1;
+    weights = { [a]:wa, [b]:wb };
+    scales = [{ left:[a, b], right:units(wa + wb) }, { left:[a, a, b], right:units(2 * wa + wb) }];
+    target = random() < 0.5 ? a : b;
+    steps = [[a, wa], [b, wb]];
+  } else {
+    // A＋A＝x、A＋B＝y、B＋C＝z → C は？
+    const [wa, wb, wc] = shuffle([2, 3, 4, 5, 6], random);
+    weights = { [a]:wa, [b]:wb, [c]:wc };
+    scales = [{ left:[a, a], right:units(2 * wa) }, { left:[a, b], right:units(wa + wb) }, { left:[b, c], right:units(wb + wc) }];
+    target = c;
+    steps = [[a, wa], [b, wb], [c, wc]];
+  }
+  answer = weights[target];
+  scales = scales.map(s => ({ ...s, tilt:0 }));
+  const near = shuffle([-2, -1, 1, 2, 3].map(d => answer + d).filter(v => v >= 1), random).slice(0, 3);
+  return { kind:"value", target, weights, scales, steps, answer, options:[answer, ...near].sort((x, y) => x - y),
+    key:JSON.stringify([target, weights, scales.length]) };
+}
+
+function makeRound(mode, level, random = Math.random) {
+  const make = mode === "order" ? orderQuestion : valueQuestion;
+  const questions = new Map();
+  while (questions.size < TOTAL) {
+    const q = make(level, random);
+    questions.set(q.key, q);
+  }
+  return [...questions.values()];
+}
+
+// ===== 保存と画面 =====
+const SAVE_KEY = "manabi_craft_v1";
+const $ = id => document.getElementById(id);
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } }
+function save(record) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(record)); } catch { /* 保存できなくても遊べる */ } }
+function data() {
+  const record = load();
+  record.blocks ??= 0;
+  record.hirameki ??= {};
+  record.hirameki.tenbin ??= {};
+  record.hirameki.tenbin.best ??= {};
+  return record;
+}
+let audio;
+function playCorrect() {
+  if (data().sound === false) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().catch(() => {});
+    [660, 880].forEach((frequency, i) => {
+      const time = audio.currentTime + i * .09, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "square";
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(.035, time);
+      gain.gain.exponentialRampToValueAtTime(.001, time + .12);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(time);
+      osc.stop(time + .12);
+    });
+  } catch { /* 音がなくても遊べる */ }
+}
+
+// 中心 (x,y) に大きさ s で品物を描く
+function shape(item, x, y, s) {
+  const common = 'stroke="#0b1a10" stroke-width="1.5"';
+  if (item === "u") return '<rect x="' + (x - s / 2) + '" y="' + (y - s / 2) + '" width="' + s + '" height="' + s + '" fill="#b5853a" ' + common + "/>";
+  const fill = 'fill="' + ITEMS[item].color + '" ' + common;
+  const path = [
+    null,
+    null,
+    "M0 -.55 L.6 .5 L-.6 .5Z",
+    "M0 -.6 L.17 -.2 L.6 -.18 L.27 .1 L.38 .52 L0 .28 L-.38 .52 L-.27 .1 L-.6 -.18 L-.17 -.2Z",
+    "M0 .55 C-1 -.1 -.4 -.8 0 -.25 C.4 -.8 1 -.1 0 .55Z"
+  ][item];
+  if (item === 0) return '<circle cx="' + x + '" cy="' + y + '" r="' + s * .52 + '" ' + fill + "/>";
+  if (item === 1) return '<rect x="' + (x - s * .47) + '" y="' + (y - s * .47) + '" width="' + s * .94 + '" height="' + s * .94 + '" ' + fill + "/>";
+  return '<path transform="translate(' + x + " " + y + ") scale(" + s + ')" d="' + path + '" fill="' + ITEMS[item].color + '" stroke="#0b1a10" stroke-width="' + 1.5 / s + '"/>';
+}
+const icon = item => '<svg viewBox="0 0 30 30" role="img" aria-label="' + ITEMS[item].name + '">' + shape(item, 15, 15, 24) + "</svg>";
+
+// tilt: -1=左が下（左がおもい）, 1=右が下, 0=つりあい
+function scaleSvg(scale, number) {
+  const drop = scale.tilt * 12;
+  const pan = (list, cx, cy) => {
+    const s = list[0] === "u" ? 11 : 22, step = s + 2, perRow = list[0] === "u" ? 5 : 3;
+    const rows = Math.ceil(list.length / perRow);
+    return list.map((item, i) => {
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, list.length - row * perRow);
+      return shape(item, cx + (i % perRow - (inRow - 1) / 2) * step, cy - s / 2 - 3 - (rows - 1 - row) * step, s);
+    }).join("") + '<path d="M' + (cx - 40) + " " + cy + 'h80" stroke="#0b1a10" stroke-width="5"/>';
+  };
+  const label = scale.tilt === 0 ? "つりあっている" : "かたむいている";
+  return '<svg viewBox="0 0 220 100" role="img" aria-label="てんびん' + (number || "") + '：' + label + '">' +
+    (number ? '<text x="6" y="19" font-size="17" font-weight="bold" fill="#0b1a10">' + number + "</text>" : "") +
+    '<path d="M110 72 L96 96 L124 96Z" fill="#8f8f8f" stroke="#0b1a10"/>' +
+    '<path d="M50 ' + (72 - drop) + " L170 " + (72 + drop) + '" stroke="#6b4423" stroke-width="6"/>' +
+    pan(scale.left, 50, 70 - drop) + pan(scale.right, 170, 70 + drop) + "</svg>";
+}
+
+let mode, level, questions, index, score;
+let phase = "home";
+function show(id, focus = true) {
+  for (const view of document.querySelectorAll("main > section")) view.hidden = view.id !== id;
+  if (focus) $(id).querySelector("h2").focus({ preventScroll:true });
+  scrollTo(0, 0);
+}
+function home() { phase = "home"; $("total").textContent = data().blocks; show("home"); }
+function chooseLevel(selected) {
+  mode = selected;
+  phase = "difficulty";
+  $("modeLabel").textContent = MODES[mode];
+  const best = data().hirameki.tenbin.best;
+  $("levels").replaceChildren(...Object.entries(LEVELS).map(([key, settings]) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.level = key;
+    const points = best[mode + ":" + key];
+    button.innerHTML = settings.label + "<small>" + settings.note[mode] + (Number.isInteger(points) ? " · ベスト " + points : "") + "</small>";
+    button.addEventListener("click", () => start(key));
+    return button;
+  }));
+  show("difficulty");
+}
+function start(selected) {
+  level = selected;
+  questions = makeRound(mode, level);
+  index = 0;
+  score = 0;
+  render();
+}
+const ASK = { first:"いちばん おもい", last:"いちばん かるい", second:"2ばんめに おもい" };
+function render() {
+  const q = questions[index];
+  phase = "answer";
+  show("quiz", false);
+  $("count").textContent = (index + 1) + " / " + TOTAL + " もん";
+  $("prompt").innerHTML = q.kind === "order" ? ASK[q.ask] + "のは どれ？"
+    : ITEMS[q.target].name + " 1こは、ブロック（" + '<svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true">' + shape("u", 7, 7, 11) + "</svg>）なんこぶん？";
+  // 「なんこぶん？」は 解説で指せるように ①②③ をつける
+  $("scales").innerHTML = q.scales.map((s, i) => scaleSvg(s, q.kind === "value" ? "①②③"[i] : "")).join("");
+  $("scales").classList.toggle("four", q.scales.length === 4);
+  $("feedback").hidden = true;
+  $("next").hidden = true;
+  $("next").textContent = index + 1 === TOTAL ? "けっかを みる" : "つぎへ";
+  $("answers").replaceChildren(...q.options.map(option => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.answer = option;
+    button.innerHTML = q.kind === "order" ? icon(option) + "<small>" + ITEMS[option].name + "</small>" : option + "こ";
+    button.addEventListener("click", () => answer(option));
+    return button;
+  }));
+  $("prompt").focus({ preventScroll:true });
+}
+function explanation(q) {
+  if (q.kind === "order") return "おもい じゅん：" + q.ranking.map(i => ITEMS[i].name).join(" ＞ ");
+  // てんびんの絵にある数から、1だんずつ もとめる
+  const [[a, wa], [b, wb], third] = q.steps;
+  const A = ITEMS[a].name, B = ITEMS[b].name;
+  const right = i => q.scales[i].right.length;
+  if (level === "easy") {
+    // steps は [わかる方, おきかえる方]
+    const times = q.scales[1].right.length;
+    return "① " + A + " 1こは ブロック " + wa + "こぶん。<br>② " + B + " 1こは " + A + " " + times + "こぶん → " +
+      Array(times).fill(wa + "こ").join("＋") + "＝" + wb + "こぶん。";
+  }
+  if (level === "normal") {
+    return "②は ①より " + A + "が 1こ 多い → " + A + " 1こは " + right(1) + "−" + right(0) + "＝" + wa + "こぶん。<br>" +
+      "①で " + B + " 1こは " + right(0) + "−" + wa + "＝" + wb + "こぶん。";
+  }
+  const [c, wc] = third, C = ITEMS[c].name;
+  return "① " + A + " 2こで ブロック " + right(0) + "こ → " + A + " 1こは " + wa + "こぶん。<br>" +
+    "② " + A + "と " + B + "で " + right(1) + "こ → " + B + "は " + right(1) + "−" + wa + "＝" + wb + "こぶん。<br>" +
+    "③ " + B + "と " + C + "で " + right(2) + "こ → " + C + "は " + right(2) + "−" + wb + "＝" + wc + "こぶん。";
+}
+function answer(selected) {
+  if (phase !== "answer") return;
+  const q = questions[index];
+  phase = "review";
+  const correct = selected === q.answer;
+  if (correct) {
+    score++;
+    const record = data();
+    record.blocks++;
+    save(record);
+    $("total").textContent = record.blocks;
+    playCorrect();
+  }
+  for (const button of $("answers").children) {
+    button.setAttribute("aria-disabled", "true");
+    const value = Number(button.dataset.answer);
+    if (value !== q.answer && value !== selected) continue;
+    button.classList.add(value === q.answer ? "correct" : "incorrect");
+    button.insertAdjacentHTML("beforeend", '<span class="mark">' + (value === q.answer ? "○" : "×") + "</span>");
+  }
+  $("verdict").textContent = correct ? "○ せいかい！" : "○ が こたえだよ";
+  $("explain").innerHTML = explanation(q);
+  $("feedback").hidden = false;
+  $("next").hidden = false;
+  $("next").scrollIntoView({ block:"nearest" }); // 画面が ひくいときも「つぎへ」が見える
+}
+function next() {
+  if (phase !== "review") return;
+  if (++index < TOTAL) return render();
+  phase = "result";
+  const record = data();
+  const key = mode + ":" + level;
+  const best = Math.max(record.hirameki.tenbin.best[key] ?? 0, score);
+  const bonus = score === TOTAL ? 5 : 0;
+  record.hirameki.tenbin.best[key] = best;
+  record.blocks += bonus;
+  save(record);
+  $("total").textContent = record.blocks;
+  $("resultScore").textContent = TOTAL + "もん ちゅう " + score + "もん せいかい！";
+  $("resultBest").textContent = "ベスト " + best + " / " + TOTAL;
+  $("resultReward").textContent = "🧱 +" + (score + bonus) + (bonus ? "（ぜんもん せいかいで ＋5）" : "");
+  show("result");
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => chooseLevel(b.dataset.mode)));
+document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", home));
+$("quit").addEventListener("click", () => chooseLevel(mode));
+$("next").addEventListener("click", next);
+$("again").addEventListener("click", () => start(level));
+$("total").textContent = data().blocks;
+
+// T25 SOUND START
+function t25SoundLabel(){const b=document.getElementById('snd'),on=load().sound!==false;b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));}
+document.getElementById('snd').onclick=()=>{const d=load();d.sound=d.sound===false;save(d);t25SoundLabel();};
+window.addEventListener('pageshow',t25SoundLabel);
+window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)t25SoundLabel();});
+t25SoundLabel();
+// T25 SOUND END
+</script>
+</body>
+</html>

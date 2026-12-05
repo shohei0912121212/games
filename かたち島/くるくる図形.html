@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>くるくる図形</title>
+<style>
+  :root { --panel:#f4e3b5; --ink:#0b1a10; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body { margin:0; color:#fff; background:#23455c repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+         font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; }
+  rt { font-size:.55em; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:6px 14px; background:rgba(0,0,0,.3); }
+  header a { color:#fff; text-decoration:none; border:2px solid #fff; padding:6px 10px; min-height:44px; display:inline-flex; align-items:center; }
+  .total { font-size:1.2rem; font-weight:bold; }
+  main { max-width:800px; margin:auto; padding:8px; }
+  h1 { text-align:center; margin:0 0 6px; font-size:1.5rem; text-shadow:3px 3px #000; }
+  h2 { margin:0; font-size:1.15rem; line-height:1.7; }
+  h2:focus { outline:none; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:10px; }
+  .btn { font:inherit; font-weight:bold; color:var(--ink); background:#fff; border:3px solid var(--ink); padding:6px 10px;
+         min-height:48px; box-shadow:0 4px var(--ink); cursor:pointer; touch-action:manipulation; }
+  .btn:focus-visible { outline:3px solid #005998; outline-offset:3px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .menu { margin-top:10px; }
+  .menu .btn { min-height:68px; text-align:left; }
+  .menu small { display:block; margin-top:3px; font-weight:normal; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; }
+  .question { text-align:center; }
+  .question small { display:block; font-size:.85rem; font-weight:normal; }
+  .model { display:flex; justify-content:center; align-items:center; gap:18px; height:120px; margin:2px 0 6px; }
+  .model svg { width:120px; height:120px; background:#fff8e4; border:3px dashed var(--ink); }
+  .glass { width:8px; height:120px; background:#7fd3e8; border:2px solid var(--ink); }
+  /* かがみの むこうの 絵。もとの形の いちから、かがみを じくに ぱたんと うつる */
+  .model .reflect { position:relative; transform-origin:-22px 50%; transition:transform 1.1s ease-in-out; }
+  .reflect text { font-size:34px; font-weight:bold; fill:var(--ink); }
+  .answers { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .answers .btn { position:relative; padding:4px; }
+  .answers svg { width:100%; height:auto; max-height:120px; display:block; }
+  .mark { position:absolute; top:2px; right:6px; font-size:1.4rem; }
+  .btn.correct { background:#b6ea9d; border-color:#286628; }
+  .btn.incorrect { background:#f8cccc; border-color:#a22e2e; }
+  .feedback { margin-top:10px; padding:6px 10px; background:#fff8e4; border:2px solid var(--ink); display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+  .next { background:#ffd24d; min-width:120px; }
+  .center { text-align:center; }
+  #moving { transition:transform .9s ease-in-out; transform-origin:50% 50%; }
+  @media (max-width:500px) { .answers { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* T25 G2: 共通の音スイッチ */
+header #snd{font:inherit;color:#fff;background:none;border:2px solid #fff;min-width:44px;min-height:44px;padding:6px 10px;flex-shrink:0;cursor:pointer}
+</style>
+</head>
+<body>
+<header><a href="../index.html">← しまメニュー</a><span class="total">🧱 <span id="total">0</span></span><button id="snd" aria-label="おとを きりかえる">🔊</button></header>
+<main>
+  <h1>🔄 くるくる<ruby>図形<rt>ずけい</rt></ruby></h1>
+  <section class="panel" id="home">
+    <h2 tabindex="-1">どれで あそぶ？</h2>
+    <div class="menu grid">
+      <button class="btn" data-mode="same">🔄 まわすと おなじ<small>おなじ かたちを さがそう</small></button>
+      <button class="btn" data-mode="turn">↪️ まわすと どうなる？<small><ruby>右<rt>みぎ</rt></ruby>・<ruby>左<rt>ひだり</rt></ruby>に くるっ</small></button>
+      <button class="btn" data-mode="mirror">↔️ かがみの <ruby>中<rt>なか</rt></ruby><small>うつすと どうなる？</small></button>
+    </div>
+  </section>
+  <section class="panel" id="difficulty" hidden>
+    <div class="toolbar"><button class="btn" data-home>← もどる</button><strong id="modeLabel"></strong></div>
+    <h2 tabindex="-1">むずかしさを えらぼう</h2>
+    <div id="levels" class="menu grid"></div>
+  </section>
+  <section class="panel" id="quiz" hidden>
+    <div class="toolbar"><button class="btn" id="quit">← もどる</button><span id="count"></span></div>
+    <h2 class="question" id="prompt" tabindex="-1"></h2>
+    <div class="model" id="model"></div>
+    <div id="answers" class="grid answers"></div>
+    <div id="feedback" class="feedback" hidden>
+      <strong id="verdict"></strong>
+      <button class="btn" id="replay">▶ うごかして みる</button>
+      <button class="btn next" id="next">つぎへ</button>
+    </div>
+  </section>
+  <section class="panel center" id="result" hidden>
+    <h2 tabindex="-1">おしまい！</h2>
+    <p id="resultScore"></p><p id="resultBest"></p><p id="resultReward"></p>
+    <div class="grid"><button class="btn" id="again">もう 1<ruby>回<rt>かい</rt></ruby></button><button class="btn" data-home>ホーム</button></div>
+  </section>
+</main>
+<script>
+// ===== かたちの生成 =====
+// かたちは [x,y] のマスの集まり。左上を 0,0 にそろえて比べる。
+const MODES = { same:"まわすと おなじ", turn:"まわすと どうなる？", mirror:"かがみの なか" };
+const LEVELS = { easy:{ label:"🌱 かんたん", cells:5 }, normal:{ label:"🌍 ふつう", cells:6 }, hard:{ label:"🔥 むずかしい", cells:7 } };
+const TOTAL = 10;
+
+function normalize(cells) {
+  const minX = Math.min(...cells.map(c => c[0])), minY = Math.min(...cells.map(c => c[1]));
+  return cells.map(([x, y]) => [x - minX, y - minY]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+}
+const keyOf = cells => normalize(cells).join(";");
+// 画面上で右回り90°（y は下向き）
+const turnRight = (cells, times = 1) => {
+  let result = cells;
+  for (let i = 0; i < times; i++) result = result.map(([x, y]) => [-y, x]);
+  return normalize(result);
+};
+const mirror = cells => normalize(cells.map(([x, y]) => [-x, y]));
+
+// 4つの向きと、うらがえした4つの向きが ぜんぶ ちがう かたちだけを使う（答えが1つに決まる）
+function isUsable(cells) {
+  const keys = [0, 1, 2, 3].flatMap(t => [keyOf(turnRight(cells, t)), keyOf(turnRight(mirror(cells), t))]);
+  return new Set(keys).size === 8;
+}
+function randomShape(size, random) {
+  for (;;) {
+    const cells = [[0, 0]];
+    const used = new Set(["0,0"]);
+    while (cells.length < size) {
+      const [x, y] = cells[Math.floor(random() * cells.length)];
+      const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(random() * 4)];
+      const next = [x + dx, y + dy];
+      if (used.has(next.join())) continue;
+      used.add(next.join());
+      cells.push(next);
+    }
+    const shape = normalize(cells);
+    const fits = shape.every(([x, y]) => x < 4 && y < 4);
+    if (fits && isUsable(shape)) return shape;
+  }
+}
+function shuffle(values, random) {
+  const items = [...values];
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function makeQuestion(mode, level, random) {
+  const shape = randomShape(LEVELS[level].cells, random);
+  const turns = [0, 1, 2, 3].map(t => turnRight(shape, t));
+  const flips = [0, 1, 2, 3].map(t => turnRight(mirror(shape), t));
+  let answer, others, turn = 0;
+  if (mode === "same") {
+    answer = turns[1 + Math.floor(random() * 3)];
+    others = shuffle(flips, random).slice(0, 3);
+  } else if (mode === "turn") {
+    // かんたん：右に1回／ふつう：右か左／むずかしい：右・左・はんぶん
+    const choices = level === "easy" ? [1] : level === "normal" ? [1, 3] : [1, 3, 2];
+    turn = choices[Math.floor(random() * choices.length)];
+    answer = turns[turn];
+    const wrongTurns = turns.filter((_, i) => i !== turn);
+    others = level === "hard" ? [flips[turn], ...shuffle(wrongTurns, random).slice(0, 2)] : shuffle(wrongTurns, random);
+  } else {
+    answer = mirror(shape);
+    others = shuffle(turns, random).slice(0, 3);
+  }
+  const options = shuffle([answer, ...others], random);
+  // 向きが ちがうだけの形は「同じ形」。1セットに 2回 出さない
+  const key = turns.map(keyOf).sort()[0];
+  return { shape, turn, options, answer:options.indexOf(answer), key };
+}
+function makeRound(mode, level, random = Math.random) {
+  const questions = new Map();
+  while (questions.size < TOTAL) {
+    const q = makeQuestion(mode, level, random);
+    questions.set(q.key, q);
+  }
+  return [...questions.values()];
+}
+
+// ===== 保存と画面 =====
+const SAVE_KEY = "manabi_craft_v1";
+const $ = id => document.getElementById(id);
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } }
+function save(record) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(record)); } catch { /* 保存できなくても遊べる */ } }
+function data() {
+  const record = load();
+  record.blocks ??= 0;
+  record.katachi ??= {};
+  record.katachi.kurukuru ??= {};
+  record.katachi.kurukuru.best ??= {};
+  return record;
+}
+let audio;
+function playCorrect() {
+  if (data().sound === false) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().catch(() => {});
+    [660, 880].forEach((frequency, i) => {
+      const time = audio.currentTime + i * .09, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "square";
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(.035, time);
+      gain.gain.exponentialRampToValueAtTime(.001, time + .12);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(time);
+      osc.stop(time + .12);
+    });
+  } catch { /* 音がなくても遊べる */ }
+}
+
+// 5×5 マスぶんの枠の中央に かたちを描く（回しても はみ出さない）
+function draw(cells, label) {
+  const w = Math.max(...cells.map(c => c[0])) + 1, h = Math.max(...cells.map(c => c[1])) + 1;
+  const ox = (100 - w * 18) / 2, oy = (100 - h * 18) / 2;
+  return '<svg viewBox="0 0 100 100" role="img" aria-label="' + label + '"><g>' + cells.map(([x, y]) =>
+    '<rect x="' + (ox + x * 18) + '" y="' + (oy + y * 18) + '" width="18" height="18" fill="#4a9be0" stroke="#0b1a10" stroke-width="2"/>').join("") + "</g></svg>";
+}
+
+let mode, level, questions, index, score;
+let phase = "home";
+function show(id, focus = true) {
+  for (const view of document.querySelectorAll("main > section")) view.hidden = view.id !== id;
+  if (focus) $(id).querySelector("h2").focus({ preventScroll:true });
+  scrollTo(0, 0);
+}
+function home() { phase = "home"; $("total").textContent = data().blocks; show("home"); }
+function chooseLevel(selected) {
+  mode = selected;
+  phase = "difficulty";
+  $("modeLabel").textContent = MODES[mode];
+  const best = data().katachi.kurukuru.best;
+  $("levels").replaceChildren(...Object.entries(LEVELS).map(([key, settings]) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.level = key;
+    const points = best[mode + ":" + key];
+    button.innerHTML = settings.label + "<small>ブロック" + settings.cells + "この かたち" + (Number.isInteger(points) ? " · ベスト " + points : "") + "</small>";
+    button.addEventListener("click", () => start(key));
+    return button;
+  }));
+  show("difficulty");
+}
+function start(selected) {
+  level = selected;
+  questions = makeRound(mode, level);
+  index = 0;
+  score = 0;
+  render();
+}
+const TURN_TEXT = {
+  1:"<ruby>右<rt>みぎ</rt></ruby>に 1かい（↻）まわすと どれ？<small>1かい ＝ <ruby>上<rt>うえ</rt></ruby>が <ruby>右<rt>みぎ</rt></ruby>を むくまで</small>",
+  2:"はんぶん まわすと どれ？<small>はんぶん ＝ <ruby>上<rt>うえ</rt></ruby>が <ruby>下<rt>した</rt></ruby>に なるまで</small>",
+  3:"<ruby>左<rt>ひだり</rt></ruby>に 1かい（↺）まわすと どれ？<small>1かい ＝ <ruby>上<rt>うえ</rt></ruby>が <ruby>左<rt>ひだり</rt></ruby>を むくまで</small>"
+};
+function render() {
+  const q = questions[index];
+  phase = "answer";
+  show("quiz", false);
+  $("count").textContent = (index + 1) + " / " + TOTAL + " もん";
+  $("prompt").innerHTML = mode === "same" ? "まわすと おなじに なるのは どれ？（うらがえしは ダメ）"
+    : mode === "turn" ? TURN_TEXT[q.turn] : "<ruby>右<rt>みぎ</rt></ruby>に かがみを おくと、どう うつる？";
+  $("model").innerHTML = draw(q.shape, "もとの かたち") + (mode !== "mirror" ? ""
+    : '<span class="glass" role="img" aria-label="かがみ"></span>' +
+      '<svg class="reflect" viewBox="0 0 100 100" role="img" aria-label="かがみの なか"><text x="50" y="62" text-anchor="middle">？</text></svg>');
+  $("feedback").hidden = true;
+  $("next").textContent = index + 1 === TOTAL ? "けっかを みる" : "つぎへ";
+  $("answers").replaceChildren(...q.options.map((cells, i) => {
+    const button = document.createElement("button");
+    button.className = "btn";
+    button.dataset.answer = i;
+    button.innerHTML = draw(cells, (i + 1) + "ばんの かたち");
+    button.addEventListener("click", () => answer(i));
+    return button;
+  }));
+  $("prompt").focus({ preventScroll:true });
+}
+// もとの かたちを うごかして、こたえの向きになるところを見せる
+function replay() {
+  const q = questions[index];
+  if (mode === "mirror") return reflect(q);
+  const svg = $("model").querySelector("svg");
+  svg.innerHTML = draw(q.shape, "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace("<g>", '<g id="moving">');
+  const moving = svg.querySelector("#moving");
+  const target = keyOf(q.options[q.answer]);
+  const times = [0, 1, 2, 3].find(t => keyOf(turnRight(q.shape, t)) === target);
+  moving.getBoundingClientRect();
+  moving.style.transform = "rotate(" + (times === 3 ? -90 : times * 90) + "deg)";
+}
+// もとの かたちは のこし、かがみの むこう（同じ はなれかた）に うつった形を出す
+function reflect(q) {
+  const view = $("model").querySelector(".reflect");
+  view.innerHTML = draw(q.options[q.answer], "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  view.style.transition = "none";
+  view.style.transform = "rotateY(180deg)";
+  view.getBoundingClientRect();
+  view.style.transition = "";
+  view.style.transform = "rotateY(0deg)";
+}
+function answer(selected) {
+  if (phase !== "answer") return;
+  const q = questions[index];
+  phase = "review";
+  const correct = selected === q.answer;
+  if (correct) {
+    score++;
+    const record = data();
+    record.blocks++;
+    save(record);
+    $("total").textContent = record.blocks;
+    playCorrect();
+  }
+  [...$("answers").children].forEach((button, i) => {
+    button.setAttribute("aria-disabled", "true");
+    if (i !== q.answer && !(i === selected)) return;
+    button.classList.add(i === q.answer ? "correct" : "incorrect");
+    button.insertAdjacentHTML("beforeend", '<span class="mark">' + (i === q.answer ? "○" : "×") + "</span>");
+  });
+  $("verdict").textContent = correct ? "○ せいかい！" : "○ の かたちが こたえだよ";
+  $("feedback").hidden = false;
+  replay();
+}
+function next() {
+  if (phase !== "review") return;
+  if (++index < TOTAL) return render();
+  phase = "result";
+  const record = data();
+  const key = mode + ":" + level;
+  const best = Math.max(record.katachi.kurukuru.best[key] ?? 0, score);
+  const bonus = score === TOTAL ? 5 : 0;
+  record.katachi.kurukuru.best[key] = best;
+  record.blocks += bonus;
+  save(record);
+  $("total").textContent = record.blocks;
+  $("resultScore").textContent = TOTAL + "もん ちゅう " + score + "もん せいかい！";
+  $("resultBest").textContent = "ベスト " + best + " / " + TOTAL;
+  $("resultReward").textContent = "🧱 +" + (score + bonus) + (bonus ? "（ぜんもん せいかいで ＋5）" : "");
+  show("result");
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => chooseLevel(b.dataset.mode)));
+document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", home));
+$("quit").addEventListener("click", () => chooseLevel(mode));
+$("next").addEventListener("click", next);
+$("replay").addEventListener("click", replay);
+$("again").addEventListener("click", () => start(level));
+$("total").textContent = data().blocks;
+
+// T25 SOUND START
+function t25SoundLabel(){const b=document.getElementById('snd'),on=load().sound!==false;b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));}
+document.getElementById('snd').onclick=()=>{const d=load();d.sound=d.sound===false;save(d);t25SoundLabel();};
+window.addEventListener('pageshow',t25SoundLabel);
+window.addEventListener('storage',e=>{if(e.key===SAVE_KEY)t25SoundLabel();});
+t25SoundLabel();
+// T25 SOUND END
+</script>
+</body>
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>国旗あてゲーム</title>
+<style>
+:root{--bg:#3b2a1a;--panel:#f4e3b5;--ink:#0b1a10}*{box-sizing:border-box}body{margin:0;background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,#0001 46px 48px);color:white;font-family:"BIZ UDPGothic",Meiryo,sans-serif}rt{font-size:.5em}header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#0005}header a{color:white;text-decoration:none;border:2px solid white;padding:10px;min-height:44px}main{max-width:780px;margin:auto;padding:10px}h1{text-align:center;font-size:1.6rem;margin:8px 0 14px;text-shadow:3px 3px #000}h2{font-size:1.15rem;margin:0 0 10px}.blk{box-shadow:inset -3px -3px #0004,inset 3px 3px #fff4}.panel{background:var(--panel);color:var(--ink);border:5px solid var(--ink);padding:14px;margin-bottom:14px}.btn{font:inherit;font-weight:bold;color:var(--ink);background:white;border:3px solid var(--ink);padding:10px;min-height:48px;box-shadow:0 4px var(--ink);cursor:pointer;text-decoration:none}.btn:active{transform:translateY(3px);box-shadow:0 1px var(--ink)}.btn:disabled{cursor:default}.btn.sel{background:#ffd24d}.btn:focus-visible{outline:4px solid #146bd1;outline-offset:2px}.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.levels{display:flex;flex-wrap:wrap;gap:10px}.levels .btn{flex:1}.modes small{display:block;font-weight:normal;margin-top:8px;line-height:1.5}.center{text-align:center}.hidden{display:none!important}.qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.question{font-size:1.2rem;text-align:center;line-height:1.9;margin:0 0 10px}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}.flagbox{height:91px;width:100%;display:flex;align-items:center;justify-content:center}.flagbox img{display:block;max-width:100%;width:auto;height:auto;max-height:88px;border:1px solid #c8c8c8;background:#eee}.solo{height:118px;margin-bottom:8px}.solo img{max-height:114px}.colors{grid-template-columns:repeat(4,1fr)}.ok{background:#c5efab!important;border-color:#28772b}.ng{background:#f9c5c5!important}.feedback{margin-top:12px;line-height:1.85;overflow-wrap:anywhere}.feedback p{margin:0 0 8px}.next{background:#7ed957;min-width:150px}.names{font-size:.85rem}.best{line-height:1.7;margin-top:12px;font-size:.9rem}#notice{color:#9b240c;font-weight:bold}#score{font-size:2rem}@media(max-width:520px){main{padding:8px}.panel{padding:10px}.modes{grid-template-columns:1fr}.modes .btn{text-align:left}.modes small{display:inline;margin-left:8px;font-size:.8rem}h1{font-size:1.35rem}.flagbox{height:80px}.flagbox img{max-height:76px}.question{font-size:1.1rem}.btn{padding:8px}.feedback{font-size:.95rem}}
+.flag-unavailable{position:relative}.flag-unavailable::after{content:"";position:absolute;width:104px;max-width:100%;height:70px;border:1px solid #aaa;background:#e5e5e5}.solo.flag-unavailable::after{width:160px;height:108px}
+/* 横幅を同じにし、モナコとインドネシアなどの縦横比の差を残す。 */
+*{-webkit-tap-highlight-color:transparent}
+.flagbox{height:108px}.flagbox img{width:104px;max-width:100%;height:auto;max-height:none}
+.solo{height:118px}.solo img{width:160px;max-height:114px;object-fit:contain}
+.options.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:520px){.flagbox{height:108px}.flagbox img{max-height:none}.solo{height:118px}.solo img{max-height:114px}}
+</style></head><body>
+<header><a href="../index.html">← しまメニュー</a><strong aria-label="ブロックの ごうけい">🧱 <span id="total">0</span></strong></header>
+<main><section id="menu"><h1>🌍 <ruby>国旗<rt>こっき</rt></ruby>あてゲーム</h1>
+<div class="panel"><h2>① あそびかた</h2><div id="modes" class="modes"></div></div>
+<div class="panel"><h2>② むずかしさ</h2><div id="levels" class="levels"></div><div id="best" class="best"></div></div>
+<p class="center">いろ・もようを よく みよう！ どれも 10もん。</p><p class="center"><button class="btn next" id="start">スタート！</button></p></section>
+<section id="quiz" class="hidden"><div class="qhead"><span id="progress"></span><button class="btn" id="quit">やめる</button></div><div class="panel"><h2 class="question" id="question"></h2><div id="visual"></div><div class="options" id="options"></div><div id="feedback" class="feedback" aria-live="polite"></div><div id="notice" class="feedback" role="status"></div><div id="recovery" class="hidden"><p><button class="btn" id="retry">よみこみなおす</button></p><button class="btn" id="skip">この もんだいは とばす</button></div></div></section>
+<section id="result" class="hidden"><div class="panel center"><h2>けっか</h2><p id="score"></p><p id="reward"></p><p id="record"></p></div><div class="center levels"><button class="btn next" id="again">もういちど</button><button class="btn" id="back">えらびなおす</button></div></section></main>
+<script>
+'use strict';
+// 既存のbuild_countries.cjs / check_countries.py用の固定表。
+// T20移行時のcountries.js（196か国・famous 50か国）から複写。クイズでは使わない。
+const LEGACY_COUNTRIES = [
+["jp","日本",1],
+["us","アメリカ",4],
+["gb","イギリス",0],
+["fr","フランス",0],
+["de","ドイツ",0],
+["it","イタリア",0],
+["es","スペイン",0],
+["cn","中国",1],
+["kr","韓国",1],
+["ru","ロシア",0],
+["br","ブラジル",4],
+["au","オーストラリア",5],
+["ca","カナダ",4],
+["mx","メキシコ",4],
+["ar","アルゼンチン",4],
+["nl","オランダ",0],
+["be","ベルギー",0],
+["se","スウェーデン",0],
+["no","ノルウェー",0],
+["dk","デンマーク",0],
+["fi","フィンランド",0],
+["pl","ポーランド",0],
+["pt","ポルトガル",0],
+["ch","スイス",0],
+["at","オーストリア",0],
+["gr","ギリシャ",0],
+["tr","トルコ",1],
+["sa","サウジアラビア",1],
+["ir","イラン",1],
+["iq","イラク",1],
+["il","イスラエル",1],
+["ae","UAE",1],
+["eg","エジプト",3],
+["za","南アフリカ",3],
+["ng","ナイジェリア",3],
+["ke","ケニア",3],
+["gh","ガーナ",3],
+["et","エチオピア",3],
+["ma","モロッコ",3],
+["tn","チュニジア",3],
+["dz","アルジェリア",3],
+["ly","リビア",3],
+["sd","スーダン",3],
+["cm","カメルーン",3],
+["sn","セネガル",3],
+["cd","コンゴ民主共和国",3],
+["tz","タンザニア",3],
+["ug","ウガンダ",3],
+["mz","モザンビーク",3],
+["zm","ザンビア",3],
+["zw","ジンバブエ",3],
+["bw","ボツワナ",3],
+["na","ナミビア",3],
+["mg","マダガスカル",3],
+["ao","アンゴラ",3],
+["rw","ルワンダ",3],
+["ml","マリ",3],
+["bf","ブルキナファソ",3],
+["gn","ギニア",3],
+["sl","シエラレオネ",3],
+["lr","リベリア",3],
+["ci","コートジボワール",3],
+["tg","トーゴ",3],
+["bj","ベナン",3],
+["ne","ニジェール",3],
+["td","チャド",3],
+["cf","中央アフリカ共和国",3],
+["ga","ガボン",3],
+["cg","コンゴ共和国",3],
+["ss","南スーダン",3],
+["dj","ジブチ",3],
+["so","ソマリア",3],
+["er","エリトリア",3],
+["mw","マラウイ",3],
+["mu","モーリシャス",3],
+["sc","セーシェル",3],
+["cv","カーボベルデ",3],
+["st","サントメ・プリンシペ",3],
+["gq","赤道ギニア",3],
+["gw","ギニアビサウ",3],
+["gm","ガンビア",3],
+["in","インド",1],
+["pk","パキスタン",1],
+["bd","バングラデシュ",1],
+["lk","スリランカ",1],
+["np","ネパール",1],
+["bt","ブータン",1],
+["mv","モルディブ",1],
+["af","アフガニスタン",1],
+["id","インドネシア",1],
+["th","タイ",1],
+["vn","ベトナム",1],
+["ph","フィリピン",1],
+["my","マレーシア",1],
+["sg","シンガポール",1],
+["mm","ミャンマー",1],
+["kh","カンボジア",1],
+["la","ラオス",1],
+["bn","ブルネイ",1],
+["tl","東ティモール",1],
+["mn","モンゴル",1],
+["kz","カザフスタン",1],
+["uz","ウズベキスタン",1],
+["tm","トルクメニスタン",1],
+["kg","キルギス",1],
+["tj","タジキスタン",1],
+["az","アゼルバイジャン",1],
+["ge","ジョージア",1],
+["am","アルメニア",1],
+["jo","ヨルダン",1],
+["lb","レバノン",1],
+["sy","シリア",1],
+["ye","イエメン",1],
+["om","オマーン",1],
+["qa","カタール",1],
+["kw","クウェート",1],
+["bh","バーレーン",1],
+["ua","ウクライナ",0],
+["by","ベラルーシ",0],
+["md","モルドバ",0],
+["ro","ルーマニア",0],
+["bg","ブルガリア",0],
+["rs","セルビア",0],
+["hr","クロアチア",0],
+["si","スロベニア",0],
+["sk","スロバキア",0],
+["cz","チェコ",0],
+["hu","ハンガリー",0],
+["al","アルバニア",0],
+["mk","北マケドニア",0],
+["ba","ボスニア・ヘルツェゴビナ",0],
+["me","モンテネグロ",0],
+["lt","リトアニア",0],
+["lv","ラトビア",0],
+["ee","エストニア",0],
+["cy","キプロス",0],
+["mt","マルタ",0],
+["is","アイスランド",0],
+["lu","ルクセンブルク",0],
+["mc","モナコ",0],
+["li","リヒテンシュタイン",0],
+["sm","サンマリノ",0],
+["ad","アンドラ",0],
+["va","バチカン",0],
+["ie","アイルランド",0],
+["nz","ニュージーランド",5],
+["fj","フィジー",5],
+["pg","パプアニューギニア",5],
+["sb","ソロモン諸島",5],
+["vu","バヌアツ",5],
+["ws","サモア",5],
+["to","トンガ",5],
+["ki","キリバス",5],
+["fm","ミクロネシア",5],
+["mh","マーシャル諸島",5],
+["pw","パラオ",5],
+["nr","ナウル",5],
+["tv","ツバル",5],
+["cl","チリ",4],
+["co","コロンビア",4],
+["pe","ペルー",4],
+["ve","ベネズエラ",4],
+["ec","エクアドル",4],
+["bo","ボリビア",4],
+["py","パラグアイ",4],
+["uy","ウルグアイ",4],
+["gy","ガイアナ",4],
+["sr","スリナム",4],
+["tt","トリニダード・トバゴ",4],
+["jm","ジャマイカ",4],
+["ht","ハイチ",4],
+["do","ドミニカ共和国",4],
+["cu","キューバ",4],
+["gt","グアテマラ",4],
+["bz","ベリーズ",4],
+["hn","ホンジュラス",4],
+["sv","エルサルバドル",4],
+["ni","ニカラグア",4],
+["cr","コスタリカ",4],
+["pa","パナマ",4],
+["dm","ドミニカ",4],
+["lc","セントルシア",4],
+["vc","セントビンセント・グレナディーン",4],
+["bb","バルバドス",4],
+["ag","アンティグア・バーブーダ",4],
+["kn","セントクリストファー・ネイビス",4],
+["gd","グレナダ",4],
+["bs","バハマ",4],
+["bi","ブルンジ",3],
+["km","コモロ",3],
+["sz","エスワティニ",3],
+["ls","レソト",3],
+["mr","モーリタニア",3],
+["xk","コソボ",0],
+["ck","クック諸島",5],
+["nu","ニウエ",5]
+];
+const EASY_CODES = new Set(["jp","us","gb","fr","de","it","es","cn","kr","ru","br","au","ca","mx","ar","nl","be","se","no","dk","fi","pl","pt","ch","at","gr","tr","sa","ir","il","ae","eg","za","ng","ke","gh","et","ma","in","pk","bd","lk","id","th","vn","ph","my","sg","ua","nz"]);
+
+// 手作業の表。色は基本色（青の濃淡は同色）。紋章内の細部は数えない。
+// 出典と数え方は作業ボードT20のREADME反映用欄。実行中はflagcdnだけに通信する。
+// circle は円盤の有無（三日月は含めない）、stripe は十字・図柄を除いた地の帯。
+const FLAGS = [
+// iso2, 名前, 色, 星, 円, しま, 十字, 紋章, かんたん
+['jp','[日本/にほん]','白 赤',0,1,'なし',0,0,1],
+['bd','バングラデシュ','緑 赤',0,1,'なし',0,0,0],
+['pw','パラオ','青 黄',0,1,'なし',0,0,0],
+['id','インドネシア','赤 白',0,0,'よこ',0,0,1],
+['mc','モナコ','赤 白',0,0,'よこ',0,0,0],
+['pl','ポーランド','白 赤',0,0,'よこ',0,0,1],
+['td','チャド','青 黄 赤',0,0,'たて',0,0,0],
+['ro','ルーマニア','青 黄 赤',0,0,'たて',0,0,0],
+['ie','アイルランド','緑 白 橙',0,0,'たて',0,0,0],
+['ci','コートジボワール','橙 白 緑',0,0,'たて',0,0,0],
+['fr','フランス','青 白 赤',0,0,'たて',0,0,1],
+['it','イタリア','緑 白 赤',0,0,'たて',0,0,1],
+['be','ベルギー','黒 黄 赤',0,0,'たて',0,0,1],
+['de','ドイツ','黒 赤 黄',0,0,'よこ',0,0,1],
+['nl','オランダ','赤 白 青',0,0,'よこ',0,0,1],
+['lu','ルクセンブルク','赤 白 青',0,0,'よこ',0,0,0],
+['sn','セネガル','緑 黄 赤',1,0,'たて',0,0,0],
+['ml','マリ','緑 黄 赤',0,0,'たて',0,0,0],
+['au','オーストラリア','青 白 赤',1,0,'なし',1,0,1],
+['nz','ニュージーランド','青 白 赤',1,0,'なし',1,0,1],
+['no','ノルウェー','赤 白 青',0,0,'なし',1,0,0],
+['is','アイスランド','青 白 赤',0,0,'なし',1,0,0],
+['si','スロベニア','白 青 赤 黄',1,0,'よこ',0,1,0],
+['sk','スロバキア','白 青 赤',0,0,'よこ',1,1,0],
+['ru','ロシア','白 青 赤',0,0,'よこ',0,0,1],
+['at','オーストリア','赤 白',0,0,'よこ',0,0,1],
+['lv','ラトビア','赤 白',0,0,'よこ',0,0,0],
+['hu','ハンガリー','赤 白 緑',0,0,'よこ',0,0,0],
+['bg','ブルガリア','白 緑 赤',0,0,'よこ',0,0,0],
+['dk','デンマーク','赤 白',0,0,'なし',1,0,1],
+['ch','スイス','赤 白',0,0,'なし',1,0,1],
+['se','スウェーデン','青 黄',0,0,'なし',1,0,1],
+['fi','フィンランド','白 青',0,0,'なし',1,0,1],
+['cn','[中国/ちゅうごく]','赤 黄',1,0,'なし',0,0,1],
+['vn','ベトナム','赤 黄',1,0,'なし',0,0,1],
+['us','アメリカ','赤 白 青',1,0,'よこ',0,0,1],
+['my','マレーシア','赤 白 青 黄',1,0,'よこ',0,0,0],
+['tr','トルコ','赤 白',1,0,'なし',0,0,1],
+['tn','チュニジア','赤 白',1,1,'なし',0,0,0],
+['ua','ウクライナ','青 黄',0,0,'よこ',0,0,1],
+['ga','ガボン','緑 黄 青',0,0,'よこ',0,0,0],
+['ee','エストニア','青 黒 白',0,0,'よこ',0,0,0],
+['lt','リトアニア','黄 緑 赤',0,0,'よこ',0,0,0],
+['la','ラオス','赤 青 白',0,1,'よこ',0,0,0],
+['sc','セーシェル','青 黄 赤 白 緑',0,0,'なし',0,0,0],
+['za','[南/みなみ]アフリカ','赤 青 緑 黒 白 黄',0,0,'なし',0,0,0],
+['ca','カナダ','赤 白',0,0,'たて',0,0,1]
+].map(([iso2,name,c,star,circle,stripe,cross,emblem,easy])=>({iso2,name,colors:c.split(' '),colorCount:c.split(' ').length,star:!!star,circle:!!circle,stripe,cross:!!cross,emblem:!!emblem,easy:!!easy}));
+const BY_ID=Object.fromEntries(FLAGS.map(f=>[f.iso2,f]));
+const TWINS=[
+['id pl',1,'インドネシアは うえが あか、ポーランドは うえが しろ。'],
+['fr it',1,'フランスは ひだりが あお、イタリアは ひだりが みどり。'],
+['be de',1,'ベルギーは たてじま、ドイツは よこじま。'],
+['nl ru',1,'オランダは うえが あか、ロシアは うえが しろ。'],
+['au nz',1,'オーストラリアは しろい ほし6こ、ニュージーランドは あかい ほし4こ。'],
+['dk ch',1,'デンマークは じゅうじが ふちまで、スイスは ふちに つかない。'],
+['se fi',1,'スウェーデンは きいろの じゅうじ、フィンランドは あおい じゅうじ。'],
+['cn vn',1,'ちゅうごくは ほし5こ、ベトナムは ほし1こ。'],
+['jp ca',1,'にほんは まる、カナダは カエデの はっぱ。'],
+['id at',1,'インドネシアは 2だん、オーストリアは あか・しろ・あかの 3だん。'],
+['id mc',2,'はばを そろえると、モナコの ほうが たてに ながいよ。'],
+['ie ci',2,'アイルランドは ひだりが みどり、コートジボワールは ひだりが オレンジ。'],
+['sn ml',2,'セネガルは まんなかに ほしが あり、マリには ないよ。'],
+['no is',2,'ノルウェーは まわりが あか、アイスランドは まわりが あお。'],
+['us my',2,'アメリカは しろい ほしが たくさん、マレーシアは きいろい ほしと つき。'],
+['tr tn',2,'チュニジアは しろい まるの なかに つきと ほしが あるよ。'],
+['td ro',3,'チャドの あおは ルーマニアより こいよ。がめんでは みにくいことも あるよ。'],
+['nl lu',3,'オランダは こい あお、ルクセンブルクは みずいろ。'],
+['si sk ru',3,'スロベニアは やまの もんしょう、スロバキアは じゅうじの もんしょう、ロシアは もんしょうなし。'],
+['at lv',3,'ラトビアは こい あかで しろい おびが ほそいよ。'],
+['hu bg',3,'ハンガリーは あか・しろ・みどり、ブルガリアは しろ・みどり・あか。'],
+['jp bd pw',3,'にほんは しろの まんなかに あかい まる。ほかの2つは まるが ひだりに よっているよ。']
+].map(([ids,level,note],i)=>({ids:ids.split(' '),level,note,key:i}));
+const TRAITS=[
+['star','ほしが ある',f=>f.star],['circle','まるが ある',f=>f.circle],
+['vertical','たての しまもようが ある',f=>f.stripe==='たて'],['horizontal','よこの しまもようが ある',f=>f.stripe==='よこ'],
+['cross','じゅうじが ある',f=>f.cross],['redwhite','あかと しろの 2しょくだけの',f=>f.colors.length===2&&f.colors.includes('赤')&&f.colors.includes('白')],
+['two','2しょくだけの',f=>f.colorCount===2],['three','3しょくだけの',f=>f.colorCount===3&&!f.emblem],
+['green','みどりが ある',f=>f.colors.includes('緑')],['black','くろが ある',f=>f.colors.includes('黒')],
+['yellow','きいろが ある',f=>f.colors.includes('黄')],['bluewhite','あおと しろの 2しょくだけの',f=>f.colors.length===2&&f.colors.includes('青')&&f.colors.includes('白')]
+].map(([id,text,test])=>({id,text,test}));
+const MODES={twin:['👯 そっくり[国旗/こっき]','にている こっきを くらべる'],pattern:['🔍 もよう さがし','ほし・まる・しまを みつける'],color:['🎨 いろ かぞえ','しろも 1しょくと かぞえる']};
+const LEVELS={easy:'かんたん',normal:'ふつう',hard:'むずかしい'};
+function shuffle(a,rng=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeRound(mode,level,rng=Math.random){
+ const n={easy:1,normal:2,hard:3}[level],pool=FLAGS.filter(f=>n!==1||f.easy);let qs=[];
+ if(mode==='twin'){
+  // 同じ組は1ゲーム1回。むずかしいでは細かい差の組を先に採る。
+  let groups=n===3?[...shuffle(TWINS.filter(g=>g.level===3),rng),...shuffle(TWINS.filter(g=>g.level<3),rng)]:shuffle(TWINS.filter(g=>g.level<=n),rng);
+  qs=groups.slice(0,10).map(g=>{const answer=shuffle(g.ids,rng)[0];return{key:'t'+g.key,kind:mode,answer,options:shuffle(g.ids,rng),text:BY_ID[answer].name+'は どれ？',note:g.note}});
+ }else if(mode==='pattern'){
+  // 紋章のある国旗（スロベニア・スロバキア）は出さない：小さい星・十字が見えにくく、スロバキアは紋章ごと3色で「3しょくだけ」の答えが2つになる
+  const pp=pool.filter(f=>!f.emblem);
+  qs=shuffle(TRAITS,rng).slice(0,10).map(t=>{const answer=shuffle(pp.filter(t.test),rng)[0].iso2;return{key:t.id,kind:mode,trait:t.id,answer,options:shuffle([answer,...shuffle(pp.filter(f=>!t.test(f)),rng).slice(0,3).map(f=>f.iso2)],rng),text:t.text+' [国旗/こっき]は どれ？',note:t.text+' こっきを えらぶよ。'}});
+ }else{
+  qs=shuffle(pool.filter(f=>!f.emblem&&f.colorCount>=2&&f.colorCount<=5),rng).slice(0,10).map(f=>({key:f.iso2,kind:mode,flag:f.iso2,answer:f.colorCount,options:[2,3,4,5],text:'いくつの [色/いろ]で できている？',note:f.colors.map(c=>({白:'しろ',赤:'あか',青:'あお',緑:'みどり',黄:'きいろ',黒:'くろ',橙:'オレンジ'})[c]).join('・')+'の '+f.colorCount+'しょく。'}));
+ }return qs;
+}
+function ruby(s){return s.replace(/\[([^/\]]+)\/([^\]]+)\]/g,'<ruby>$1<rt>$2</rt></ruby>')}
+// ===== 保存と画面 =====
+const SAVE_KEY='manabi_craft_v1';
+function load(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{}}catch(e){return{}}}
+function save(d){try{localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(e){}}
+function data(){const d=load();d.blocks??=0;d.sekai??={};d.sekai.kokki??={level:'easy',best:{}};d.sekai.kokki.best??={};return d}
+const el=id=>document.getElementById(id);
+let mode='twin',level=Object.hasOwn(LEVELS,data().sekai.kokki.level)?data().sekai.kokki.level:'easy';
+let round=[],index=0,score=0,skipped=0,earned=0,answered=false,ready=false,failed=false,finished=false,token=0;
+function total(){el('total').textContent=data().blocks}
+function screen(id){for(const s of ['menu','quiz','result'])el(s).classList.toggle('hidden',s!==id);window.scrollTo(0,0)}
+function menu(){token++;screen('menu');el('modes').innerHTML=Object.entries(MODES).map(([k,v])=>`<button class="btn ${k===mode?'sel':''}" data-mode="${k}" aria-pressed="${k===mode}">${ruby(v[0])}<small>${v[1]}</small></button>`).join('');el('levels').innerHTML=Object.entries(LEVELS).map(([k,v])=>`<button class="btn ${k===level?'sel':''}" data-level="${k}" aria-pressed="${k===level}">${v}</button>`).join('');el('best').innerHTML=Object.entries(MODES).map(([k,v])=>ruby(v[0])+': '+(data().sekai.kokki.best[k+':'+level]!=null?data().sekai.kokki.best[k+':'+level]+' / 10':'まだ')).join('<br>');total()}
+function start(){round=makeRound(mode,level);index=score=skipped=earned=0;finished=false;const d=data();d.sekai.kokki.level=level;save(d);screen('quiz');showQuestion()}
+function flagHTML(id){return `<div class="flagbox"><img src="https://flagcdn.com/w320/${id}.png" alt="こっき" data-flag="${id}" draggable="false"></div>`}
+function showQuestion(){
+ window.scrollTo(0,0);const q=round[index],stamp=++token;answered=ready=failed=false;el('progress').textContent=(index+1)+' / 10　せいかい '+score;el('question').innerHTML=ruby(q.text);el('feedback').innerHTML='';el('notice').textContent='こっきを よみこみちゅう…';el('recovery').classList.add('hidden');el('visual').innerHTML=q.flag?flagHTML(q.flag):'';if(q.flag)el('visual').firstElementChild.classList.add('solo');el('options').className='options'+(q.kind==='color'?' colors':q.options.length===3?' three':'');el('options').innerHTML=q.options.map((v,i)=>`<button class="btn option" data-answer="${v}" disabled>${q.kind==='color'?v+'しょく':flagHTML(v)+'<span>'+['ア','イ','ウ','エ'][i]+'</span>'}</button>`).join('');
+ const images=[...el('quiz').querySelectorAll('img')];let loaded=0;
+ function bad(){if(stamp!==token||answered)return;failed=true;ready=false;for(const img of images)if(!img.complete||!img.naturalWidth){img.style.visibility='hidden';img.parentElement.classList.add('flag-unavailable')}el('notice').textContent='こっきが よみこめないよ。インターネットに つないでね';el('recovery').classList.remove('hidden');for(const b of el('options').children)b.disabled=true}
+ function good(){if(stamp!==token||failed)return;if(++loaded===images.length){ready=true;el('notice').textContent='';for(const b of el('options').children)b.disabled=false}}
+ for(const img of images){let settled=false;const done=ok=>{if(settled)return;settled=true;if(!ok){img.style.visibility='hidden';img.parentElement.classList.add('flag-unavailable')}ok?good():bad()};img.onload=()=>done(true);img.onerror=()=>done(false);if(img.complete)done(img.naturalWidth>0)}
+ setTimeout(()=>{if(stamp===token&&!ready&&!answered)bad()},12000);
+}
+function answer(value){if(!ready||answered||failed||finished)return;answered=true;const q=round[index],ok=String(q.answer)===String(value);if(ok){score++;earned++;const d=data();d.blocks++;save(d);total()}
+ for(const b of el('options').children){b.disabled=true;if(b.dataset.answer===String(q.answer))b.classList.add('ok');else if(b.dataset.answer===String(value))b.classList.add('ng');if(q.kind!=='color')b.insertAdjacentHTML('beforeend',`<span class="names">${ruby(BY_ID[b.dataset.answer].name)}</span>`)}
+ el('feedback').innerHTML='<p><strong>'+(ok?'◎ せいかい！ 🧱 +1':'おしい！ みどりが こたえだよ。')+'</strong><br>'+ruby(q.note)+'</p><button class="btn next" id="next">'+(index===9?'けっかへ':'つぎへ')+'</button>';el('next').onclick=advance;el('next').scrollIntoView({block:'nearest'});
+}
+function advance(){if(!answered||finished)return;answered=false;if(++index===10)finish();else showQuestion()}
+function finish(){if(finished)return;finished=true;token++;const d=data(),key=mode+':'+level;const bonus=score===10&&skipped===0?5:0;d.blocks+=bonus;earned+=bonus;d.sekai.kokki.best[key]=Math.max(d.sekai.kokki.best[key]||0,score);save(d);total();screen('result');el('score').textContent=score+' / 10';el('reward').textContent='もらった ブロック：'+earned+(bonus?'（ぜんもん せいかい +5！）':'');el('record').textContent='ベスト：'+d.sekai.kokki.best[key]+' / 10'+(skipped?'　とばした もんだい：'+skipped+'（てんなし）':'')}
+el('modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;menu()}};el('levels').onclick=e=>{const b=e.target.closest('[data-level]');if(b){level=b.dataset.level;menu()}};el('options').onclick=e=>{const b=e.target.closest('[data-answer]');if(b&&!b.disabled)answer(b.dataset.answer)};
+el('start').onclick=start;el('again').onclick=start;el('back').onclick=menu;el('quit').onclick=menu;el('retry').onclick=showQuestion;el('skip').onclick=()=>{if(!failed||answered)return;skipped++;answered=true;advance()};menu();
+</script></body></html>
+

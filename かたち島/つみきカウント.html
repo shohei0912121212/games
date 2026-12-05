@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>つみきカウント</title>
+<style>
+  :root { --bg:#3b2a1a; --panel:#f4e3b5; --ink:#0b1a10; --ok:#5cb85c; --ng:#e05d5d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,#0001 46px 48px);
+    color:white; font-family:"BIZ UDPGothic","Meiryo",sans-serif; }
+  rt { font-size:.5em; }
+  button,a { touch-action:manipulation; }
+  button { font:inherit; }
+  button:focus-visible,a:focus-visible { outline:4px solid #276cc4; outline-offset:2px; }
+  .blk { box-shadow:inset -3px -3px 0 #0004,inset 3px 3px 0 #fff4; }
+  header { height:60px; display:flex; align-items:center; justify-content:space-between;
+    gap:8px; padding:8px 12px; background:#0005; }
+  header a,header button { color:white; text-decoration:none; background:none; border:2px solid white;
+    padding:8px; min-height:44px; cursor:pointer; }
+  .total { font-size:1.3rem; font-weight:bold; }
+  main { max-width:960px; margin:auto; padding:10px; }
+  h1 { text-align:center; margin:12px 0 18px; text-shadow:3px 3px #000; }
+  h2 { margin:4px 0 12px; font-size:1.3rem; }
+  p { line-height:1.7; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:14px; }
+  .btn { font-size:1.05rem; font-weight:bold; background:white; color:var(--ink); border:3px solid var(--ink);
+    padding:10px 12px; min-height:48px; box-shadow:0 4px var(--ink); cursor:pointer; }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px var(--ink); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .stages { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .stage { text-align:left; min-height:130px; background:var(--panel); }
+  .stage .stars { display:block; color:#8e5900; font-size:1.6rem; margin:6px 0; }
+  .stage small { display:block; font-weight:normal; line-height:1.7; }
+  .hidden { display:none!important; }
+  #saveNotice { background:#773232; padding:8px; text-align:center; }
+  #quiz { height:calc(100dvh - 80px); min-height:440px; display:flex; flex-direction:column; gap:8px; }
+  .qhead { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:46px; }
+  .qhead .btn { padding:6px 12px; min-height:44px; }
+  .work { display:grid; grid-template-columns:minmax(0,1fr) 240px; grid-template-rows:minmax(0,1fr);
+    gap:12px; flex:1; min-height:0; }
+  .scenePanel { display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; padding:8px; }
+  .sceneWrap { flex:1; min-height:0; background:#d9e6be; overflow:hidden; }
+  svg { display:block; width:100%; height:100%; }
+  .turning { animation:turnFade .3s; }
+  @keyframes turnFade { 50% { opacity:.15; } }
+  #rotationNote { font-size:.9rem; text-align:center; min-height:1.4em; }
+  .rotate .btn { min-width:72px; font-size:1.4rem; padding:4px 16px; }
+  .answerPanel { display:flex; flex-direction:column; gap:8px; padding:8px; }
+  .answer { font-size:1.7rem; text-align:center; background:white; border:3px solid var(--ink); padding:6px; min-height:54px; }
+  #input { display:inline-block; min-width:2em; border-bottom:3px solid #276cc4; }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .pad .btn { font-size:1.35rem; padding:4px 2px; min-height:44px; }
+  .pad .ok { grid-column:span 3; background:#7ed957; font-size:1.1rem; }
+  #hintOpen { font-size:.95rem; }
+  #feedback { min-height:58px; display:flex; gap:10px; align-items:center; justify-content:center;
+    flex-wrap:wrap; padding:8px; background:var(--panel); color:var(--ink); border:3px solid var(--ink); }
+  #feedback p { margin:0; line-height:1.5; }
+  #feedback .btn { min-height:44px; padding:6px 10px; }
+  dialog { width:min(790px,96vw); max-height:94dvh; padding:14px; border:5px solid var(--ink);
+    background:var(--panel); color:var(--ink); overflow:auto; }
+  dialog::backdrop { background:#000a; }
+  #explainSvg { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
+  .layer { min-width:0; text-align:center; background:#d9e6be; border:2px solid #b2a887; }
+  .layer svg { height:170px; }
+  .layer p { margin:4px 0; font-weight:bold; }
+  .layerCount { display:block; white-space:nowrap; }
+  #formula small { display:block; font-size:.8em; font-weight:normal; }
+  .countUnit { white-space:nowrap; }
+  #formula { font-size:1.15rem; font-weight:bold; text-align:center; line-height:1.8; }
+  #hiddenNote { text-align:center; margin:6px 0; }
+  #topGrid { height:280px; width:100%; margin:12px auto; }
+  #topGrid text { font-size:17px; font-weight:bold; fill:#0b1a10; }
+  .heightCell { background:#c9ed91; border:3px solid var(--ink); min-height:50px;
+    display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  .heightCell.empty { background:#e4d9b6; }
+  .result { text-align:center; }
+  .big { font-size:2.5rem; font-weight:bold; margin:16px 0; }
+  @media(min-width:601px) {
+    #menu h1 { margin:4px 0 10px; font-size:1.7rem; }
+    #menu > .panel { padding:8px; margin-bottom:12px!important; line-height:1.5; }
+    #menu > .panel br { display:none; }
+    #menu > .panel p { margin-top:6px; font-size:.95rem; line-height:1.5; }
+    .stage { min-height:120px; padding:8px; font-size:1rem; }
+    .stage .stars { font-size:1.3rem; margin:2px 0; line-height:1.2; }
+    .stage small { font-size:.82rem; line-height:1.5; }
+  }
+  @media(max-width:600px) {
+    header { padding:8px; }
+    .stages { gap:12px; grid-template-columns:repeat(2,1fr); }
+    .stage { padding:10px; font-size:.95rem; }
+    #quiz { height:auto; min-height:0; }
+    .work { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; }
+    .sceneWrap { height:260px; flex:none; }
+    .answerPanel { width:100%; max-width:380px; justify-self:center; }
+    #explainSvg { grid-template-columns:repeat(2,minmax(120px,1fr)); }
+    .layer svg { height:130px; }
+  }
+  @media(prefers-reduced-motion:reduce) { * { animation:none!important; } }
+
+/* T25 G2 */
+header #snd{min-width:44px;min-height:44px}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+  <button id="snd" aria-label="おとを きりかえる">🔊</button>
+</header>
+<div id="saveNotice" class="hidden" role="status">ほぞんできません。この がめんを とじると きろくが きえるよ。</div>
+<main>
+  <section id="menu">
+    <h1>🧊 つみきカウント</h1>
+    <div class="panel" style="margin-bottom:18px">
+      ブロックは ぜんぶで なんこ？<br>かくれている ブロックも かぞえよう！
+      <p style="margin-bottom:0">10もんのうち 8もん せいかいで つぎの ステージへ。<br>
+        せいかいで +1🧱。ぜんもん せいかいで さらに +5🧱！</p>
+    </div>
+    <div id="stages" class="stages"></div>
+  </section>
+  <section id="quiz" class="hidden">
+    <div class="qhead"><span id="qnum"></span><span id="score"></span><button class="btn" id="quit">やめる</button></div>
+    <div class="work">
+      <div class="panel scenePanel">
+        <div class="sceneWrap"><svg id="scene" role="img" aria-label="かぞえる ブロックの りったい"></svg></div>
+        <div class="row rotate">
+          <button id="left" class="btn" aria-label="ひだりへ 90ど まわす">↺</button>
+          <button id="right" class="btn" aria-label="みぎへ 90ど まわす">↻</button>
+        </div>
+        <div id="rotationNote"></div>
+      </div>
+      <div class="panel answerPanel">
+        <div class="answer"><span id="input" aria-live="polite">？</span> こ</div>
+        <div class="pad" id="pad"></div>
+        <button class="btn" id="hintOpen">💡 うえから みる</button>
+      </div>
+    </div>
+    <div id="feedback" role="status" aria-live="polite">
+      <p id="message"></p><button class="btn hidden" id="check">🔍 たしかめる</button>
+      <button class="btn hidden" id="next">つぎへ →</button>
+    </div>
+  </section>
+  <section id="result" class="hidden result">
+    <div class="panel"><h2 id="resultTitle"></h2><div class="big" id="resultScore"></div><p id="resultStars"></p><p id="resultDetail"></p></div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="again">もういちど</button><button class="btn" id="toMenu">ステージを えらぶ</button></div>
+  </section>
+</main>
+<dialog id="hint">
+  <h2>💡 うえから みると…</h2><p>すうじは その ばしょに つんだ たかさだよ。<br>それぞれの たかさを たしてみよう！</p>
+  <svg id="topGrid" role="img" aria-label="いまの むきで うえから みた たかさ"></svg><div class="row"><button id="hintClose" class="btn">とじる</button></div>
+</dialog>
+<dialog id="explain">
+  <h2>だんごとに たしかめよう</h2>
+  <div id="explainSvg" aria-label="だんごとに よこに ならべた ブロック"></div>
+  <p id="formula"></p><p id="hiddenNote"></p>
+  <div class="row"><button class="btn" id="explainClose">もどる</button><button class="btn" id="explainNext">つぎへ →</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'manabi_craft_v1';
+const STAGES = {
+  1: { w:[2,3], d:[2,3], height:1, min:3, max:9, text:'1だん。ぜんぶ みえるよ' },
+  2: { w:[2,3], d:[3,3], height:2, min:4, max:12, text:'2だんまで。したにも あるよ' },
+  3: { w:[3,3], d:[3,3], height:3, min:8, max:18, text:'3だんまで。かくれた ぶんも！' },
+  4: { w:[3,4], d:[3,4], height:4, min:12, max:30, text:'4だんまで。まわさずに かぞえよう' },
+  5: { w:[4,4], d:[4,4], height:5, min:25, max:45, title:'たかい つみき', text:'5だんまで。ヒントなしで かぞえよう' },
+  6: { w:[3,4], d:[3,4], height:4, min:14, max:54, title:'あと なんこで はこ？', text:'あと なんこ つむと はこに なる？' }
+};
+
+// ===== 共有保存：他のアプリの項目を保ち、つみきの記録だけ追加する =====
+let volatileData = null;
+function load() {
+  if (volatileData) return structuredClone(volatileData);
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+  } catch (e) { return {}; }
+}
+function save(d) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    volatileData = null;
+    $('saveNotice').classList.add('hidden');
+  } catch (e) {
+    volatileData = structuredClone(d);
+    $('saveNotice').classList.remove('hidden');
+  }
+}
+function data() {
+  const d = load();
+  d.blocks ??= 0;
+  d.katachi ??= {};
+  d.katachi.tsumiki ??= { best:{}, unlocked:1 };
+  d.katachi.tsumiki.best ??= {};
+  d.katachi.tsumiki.unlocked = Math.max(1, Math.min(6, Number(d.katachi.tsumiki.unlocked) || 1));
+  return d;
+}
+function showTotal() { $('total').textContent = data().blocks; }
+function soundLabel() {
+  $('snd').textContent = load().sound === false ? '🔇' : '🔊';
+  $('snd').setAttribute('aria-pressed', load().sound !== false);
+}
+let audio = null;
+function beep(ok) {
+  if (load().sound === false) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    (ok ? [880,1320] : [220,160]).forEach((f,i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .09;
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(.04,t); g.gain.exponentialRampToValueAtTime(.001,t+.12);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+.13);
+    });
+  } catch (e) {}
+}
+
+// ===== 高さマップの生成・検証用の純粋関数 =====
+function totalOf(h) { return h.reduce((sum,col) => sum + col.reduce((a,b) => a+b,0),0); }
+function boxOf(h) { return h.length*h[0].length*Math.max(...h.flat()); }
+function answerOf(h,n) { return n===6 ? boxOf(h)-totalOf(h) : totalOf(h); }
+function layerCounts(h) {
+  const height = Math.max(...h.flat());
+  return Array.from({length:height}, (_,z) => h.flat().filter(n => n>z).length);
+}
+// 各段の不足を先に数える。4×4でも九九の範囲外の掛け算を要求しない。
+function missingCounts(h) { return layerCounts(h).map(n=>h.length*h[0].length-n); }
+function hiddenBlocks(h) {
+  const hidden = new Set();
+  h.forEach((col,x) => col.forEach((height,y) => {
+    for (let z=0; z<height; z++) {
+      if (height>z+1 && (h[x+1]?.[y] || 0)>z && (h[x]?.[y+1] || 0)>z) hidden.add(`${x},${y},${z}`);
+    }
+  }));
+  return hidden;
+}
+function rotateMap(h,turns=1) {
+  let out = h.map(col => col.slice());
+  for (let r=0; r<((turns%4)+4)%4; r++) {
+    const w = out.length, d = out[0].length;
+    const next = Array.from({length:d}, () => Array(w).fill(0));
+    for (let x=0; x<w; x++) for (let y=0; y<d; y++) next[d-1-y][x] = out[x][y];
+    out = next;
+  }
+  return out;
+}
+function shapeKey(h) {
+  return [0,1,2,3].map(r => JSON.stringify(rotateMap(h,r))).sort()[0];
+}
+function generateShape(stage,rng=Math.random) {
+  const spec = STAGES[stage];
+  const pick = (lo,hi) => lo + Math.floor(rng()*(hi-lo+1));
+  const w = pick(...spec.w), d = pick(...spec.d);
+  const h = Array.from({length:w}, () => Array(d).fill(0));
+  let target;
+  if (stage===6) {
+    const height=pick(3,4), capacity=w*d*height;
+    h.forEach(col=>col.fill(1));
+    h[pick(0,w-1)][pick(0,d-1)]=height;
+    target=pick(Math.ceil(capacity*.5),Math.floor(capacity*.85));
+    while (totalOf(h)<target) {
+      const spots=[];
+      for(let x=0;x<w;x++) for(let y=0;y<d;y++) if(h[x][y]<height) spots.push([x,y]);
+      const [x,y]=spots[pick(0,spots.length-1)]; h[x][y]++;
+    }
+    return h;
+  }
+  if (stage===2) h[pick(0,w-1)][pick(0,d-1)]=2;
+  if (stage>=3) {
+    // この下段の3面が、上・x前方・y前方のブロックで必ず隠れる。
+    const x=pick(0,w-2), y=pick(0,d-2);
+    h[x][y]=stage===5?4:2; h[x+1][y]=stage===5?3:1; h[x][y+1]=stage===5?3:1;
+  }
+  target = pick(spec.min,Math.min(spec.max,w*d*spec.height));
+  while (totalOf(h)<target) {
+    const spots=[];
+    for (let x=0; x<w; x++) for (let y=0; y<d; y++) if (h[x][y]<spec.height) spots.push([x,y]);
+    const [x,y] = spots[pick(0,spots.length-1)];
+    h[x][y]++;
+  }
+  return h;
+}
+function generateRound(stage,rng=Math.random) {
+  const maps=[], seen=new Set();
+  for (let tries=0; maps.length<10 && tries<10000; tries++) {
+    const h=generateShape(stage,rng), key=shapeKey(h);
+    if (!seen.has(key)) { seen.add(key); maps.push(h); }
+  }
+  if (maps.length!==10) throw Error('10この ちがう もんだいを つくれませんでした。');
+  return maps;
+}
+
+// ===== SVG等角図：カメラは+x・+y・+z側。奥から手前へ描く =====
+function svgEl(tag,attrs={}) {
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k,v));
+  return e;
+}
+function project(x,y,z) { return [(x-y)*30,(x+y)*15-z*30]; }
+function turnedCell(x,y,w,d,r) {
+  return r===1 ? [d-1-y,x] : r===2 ? [w-1-x,d-1-y] : r===3 ? [y,w-1-x] : [x,y];
+}
+function sceneCells(h,r=0) {
+  const cells=[], w=h.length, d=h[0].length;
+  h.forEach((col,x) => col.forEach((height,y) => {
+    const [nx,ny]=turnedCell(x,y,w,d,r);
+    for (let z=0; z<height; z++) cells.push({x:nx,y:ny,z,id:`${x},${y},${z}`});
+  }));
+  return cells.sort((a,b) => (a.x+a.y+a.z)-(b.x+b.y+b.z) || a.z-b.z || a.x-b.x);
+}
+function drawScene(svg,h,r=0,exploded=false,markedCells=null,missingCells=new Set()) {
+  const oriented=rotateMap(h,r), hidden=markedCells || hiddenBlocks(h), cells=sceneCells(h,r), gap=exploded ? 36 : 0;
+  svg.replaceChildren();
+  const bounds=[];
+  cells.forEach(c => {
+    for (const dx of [0,1]) for (const dy of [0,1]) for (const dz of [0,1]) {
+      const p=project(c.x+dx,c.y+dy,c.z+dz); p[1]-=c.z*gap; bounds.push(p);
+    }
+  });
+  // 床全体も描画範囲に入れる。解説では全段で同じ床・同じ1段の高さに固定する。
+  for(const x of [0,oriented.length]) for(const y of [0,oriented[0].length]) bounds.push(project(x,y,0));
+  const xs=bounds.map(p=>p[0]), ys=bounds.map(p=>p[1]);
+  const minX=Math.min(...xs)-24, minY=Math.min(...ys)-24;
+  svg.setAttribute('viewBox',`${minX} ${minY} ${Math.max(...xs)-minX+24} ${Math.max(...ys)-minY+24}`);
+  if(exploded) svg.setAttribute('viewBox',`${-oriented[0].length*30-24} -54 ${(oriented.length+oriented[0].length)*30+48} ${(oriented.length+oriented[0].length)*15+78}`);
+  // 地面のマス目は草色のブロックと区別する。
+  const floor=svgEl('g',{'aria-hidden':'true'});
+  for (let x=0;x<oriented.length;x++) for (let y=0;y<oriented[0].length;y++) {
+    floor.append(svgEl('polygon',{points:[[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]].map(p=>project(...p).join(',')).join(' '),fill:'#d9cda7',stroke:'#b2a887','stroke-width':.6}));
+  }
+  svg.append(floor);
+  cells.forEach(c => {
+    const {x,y,z}=c, group=svgEl('g',{class:'cube','data-layer':z,'data-cell':c.id});
+    const marked=exploded && hidden.has(c.id);
+    const missing=missingCells.has(c.id);
+    if (missing) group.classList.add('missing');
+    if (marked) group.classList.add('wasHidden');
+    const face=(vertices,color,name) => group.append(svgEl('polygon',{
+      points:vertices.map(p=>project(...p).join(',')).join(' '),fill:missing?'#fff8df':color,stroke:'#463a24',
+      'stroke-dasharray':missing?'3 2':'none','fill-opacity':missing?.6:1,
+      'stroke-width':1,'stroke-linejoin':'round','data-face':name
+    }));
+    if ((oriented[x+1]?.[y] || 0)<=z) face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]],marked?'#d66b50':'#98632f','x');
+    if ((oriented[x]?.[y+1] || 0)<=z) face([[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]],marked?'#e68b6d':'#b5853a','y');
+    if (exploded || z===oriented[x][y]-1) face([[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z+1]],marked?'#ffad8e':'#a2da67','top');
+    svg.append(group);
+  });
+}
+function drawQuestion() {
+  const h=questions[qi],svg=$('scene'); drawScene(svg,h,rotation);
+  if(stage!==6) return;
+  const map=rotateMap(h,rotation),w=map.length,d=map[0].length,height=Math.max(...h.flat());
+  const group=svgEl('g',{class:'boxOutline','data-width':w,'data-depth':d,'data-height':height,fill:'none',stroke:'#314670','stroke-width':1.7,'stroke-dasharray':'5 4'});
+  for(const x of [0,w]) for(const y of [0,d]) {
+    const a=project(x,y,0),b=project(x,y,height);
+    group.append(svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1]}));
+  }
+  for(const z of [0,height]) {
+    group.append(svgEl('polygon',{points:[[0,0,z],[w,0,z],[w,d,z],[0,d,z]].map(p=>project(...p).join(',')).join(' ')}));
+  }
+  svg.setAttribute('viewBox',`${-d*30-24} ${-height*30-24} ${(w+d)*30+48} ${(w+d)*15+height*30+48}`);
+  svg.append(group);
+}
+
+// ===== 画面・10問の進行 =====
+let stage=1, questions=[], qi=0, score=0, earned=0, rotation=0, input='', phase='menu';
+let turnTimer=null, turnEnd=null, explainFrame=0;
+function showSection(id) {
+  ['menu','quiz','result'].forEach(s => $(s).classList.toggle('hidden',s!==id));
+  window.scrollTo(0,0);
+}
+function renderMenu() {
+  const record=data().katachi.tsumiki;
+  $('stages').replaceChildren(); showTotal();
+  Object.entries(STAGES).forEach(([key,spec]) => {
+    const n=Number(key), best=record.best[key] || 0, stars=Math.max(0,best-7);
+    const b=document.createElement('button'); b.className='btn stage blk'; b.dataset.stage=n;
+    b.disabled=n>record.unlocked;
+    b.innerHTML=`${b.disabled?'🔒 ':''}ステージ ${n}${spec.title?`<small>${spec.title}</small>`:''}<span class="stars" aria-label="ほし ${stars}こ">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span><small>${spec.text}<br>ベスト ${best}/10もん</small>`;
+    b.onclick=()=>start(n); $('stages').append(b);
+  });
+}
+function stopAnimations() {
+  clearTimeout(turnTimer); clearTimeout(turnEnd); cancelAnimationFrame(explainFrame);
+  $('scene').classList.remove('turning');
+}
+function menu() { stopAnimations(); phase='menu'; showSection('menu'); renderMenu(); }
+function start(n=stage) {
+  if (!STAGES[n] || n>data().katachi.tsumiki.unlocked) return;
+  stopAnimations(); stage=n; questions=generateRound(stage); qi=0; score=0; earned=0;
+  showSection('quiz'); showQuestion();
+}
+function showQuestion() {
+  stopAnimations(); phase='answer'; rotation=0; input='';
+  $('qnum').textContent=`ステージ ${stage}　もんだい ${qi+1}/10`;
+  $('score').textContent=`◎ ${score}`; $('input').textContent='？';
+  $('message').textContent=stage===6?'あと なんこ つむと、ぴったりの はこに なる？':'ブロックは ぜんぶで なんこ？';
+  $('check').classList.add('hidden'); $('next').classList.add('hidden');
+  $('pad').querySelectorAll('button').forEach(b=>b.disabled=false);
+  $('left').disabled=$('right').disabled=[4,5].includes(stage);
+  $('hintOpen').classList.toggle('hidden',stage===5);
+  $('rotationNote').textContent=[4,5].includes(stage) ? 'この ステージは まわさずに かぞえよう' : 'ボタンで むきを かえられるよ';
+  drawQuestion();
+}
+function turn(delta) {
+  if ([4,5].includes(stage) || !['answer','review'].includes(phase) || $('scene').classList.contains('turning')) return;
+  $('scene').classList.add('turning');
+  turnTimer=setTimeout(()=>{ rotation=(rotation+delta+4)%4; drawQuestion(); },150);
+  turnEnd=setTimeout(()=>$('scene').classList.remove('turning'),300);
+}
+function press(key) {
+  if (phase!=='answer') return;
+  if (key==='del') input=input.slice(0,-1);
+  else if (key==='ok') { judge(); return; }
+  else if (input.length<2) input=input==='0' ? key : input+key;
+  $('input').textContent=input || '？';
+}
+function judge() {
+  if (phase!=='answer' || input==='') return;
+  phase='review';
+  const correct=Number(input)===answerOf(questions[qi],stage);
+  if (correct) { const d=data(); d.blocks++; score++; earned++; save(d); showTotal(); }
+  beep(correct); $('score').textContent=`◎ ${score}`;
+  $('pad').querySelectorAll('button').forEach(b=>b.disabled=true);
+  $('message').textContent=correct ? '◎ せいかい！ +1🧱' : `こたえは ${answerOf(questions[qi],stage)}こ。だんごとに みてみよう。`;
+  $('check').classList.remove('hidden'); $('next').classList.remove('hidden');
+  // 正誤とも「つぎへ」まで待つので、解説をじっくり確かめられる。
+  if (!correct) openExplanation();
+}
+function next() {
+  if (phase!=='review') return;
+  stopAnimations();
+  if ($('explain').open) $('explain').close();
+  qi++; if (qi===10) finish(); else showQuestion();
+}
+function finish() {
+  if (phase!=='review') return;
+  phase='result';
+  const d=data(), record=d.katachi.tsumiki;
+  record.best[stage]=Math.max(record.best[stage] || 0,score);
+  if (score>=8) record.unlocked=Math.max(record.unlocked,Math.min(6,stage+1));
+  if (score===10) { d.blocks+=5; earned+=5; }
+  save(d); showTotal(); showSection('result');
+  $('resultTitle').textContent=`ステージ ${stage} の けっか`;
+  $('resultScore').textContent=`${score}/10もん せいかい！`;
+  const stars=Math.max(0,score-7);
+  $('resultStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('resultDetail').textContent=`もらった ブロック ${earned}こ。${score===10?'ぜんもん せいかいで +5🧱！ ':''}${score>=8 ? stage<6?'クリア！ つぎの ステージが あいたよ！':'さいごの ステージも クリア！' : '8もん せいかいで クリア。もういちど やってみよう！'}`;
+}
+
+// ===== 上から見るヒント・段ごとの解説 =====
+function openHint() {
+  if (stage===5 || !['answer','review'].includes(phase)) return;
+  const h=rotateMap(questions[qi],rotation);
+  $('topGrid').setAttribute('viewBox',`${-h[0].length*30-20} -20 ${(h.length+h[0].length)*30+40} ${(h.length+h[0].length)*15+40}`);
+  $('topGrid').replaceChildren();
+  for (let y=0;y<h[0].length;y++) for (let x=0;x<h.length;x++) {
+    const points=[[x,y,0],[x+1,y,0],[x+1,y+1,0],[x,y+1,0]].map(p=>project(...p).join(',')).join(' ');
+    $('topGrid').append(svgEl('polygon',{points,fill:h[x][y]?'#c9ed91':'#e4d9b6',stroke:'#463a24','stroke-width':1}));
+    const [cx,cy]=project(x+.5,y+.5,0), cell=svgEl('text',{x:cx,y:cy,'text-anchor':'middle','dominant-baseline':'central',class:'heightCell','data-x':x,'data-y':y});
+    cell.textContent=h[x][y]; $('topGrid').append(cell);
+  }
+  $('hint').showModal();
+}
+function openExplanation() {
+  if (phase!=='review') return;
+  clearTimeout(turnTimer); clearTimeout(turnEnd); $('scene').classList.remove('turning');
+  const h=questions[qi], counts=layerCounts(h), hidden=stage===6 ? new Set() : hiddenBlocks(h);
+  $('formula').textContent=counts.map((n,z)=>`${z+1}だんめ ${n}こ`).join(' ＋ ')+` ＝ ${totalOf(h)}こ`;
+  if(stage===6) {
+    const each=h.length*h[0].length, missing=missingCounts(h);
+    const boxText=each<=9 ? `1だん ${each}こ × ${counts.length}だん ＝ ${boxOf(h)}こ` : `はこは 1だん ${each}こ が ${counts.length}だん ぶん（${boxOf(h)}こ）`;
+    $('formula').innerHTML=`<span data-missing-sum>たりない ぶん：${missing.join(' ＋ ')} ＝ <span class="countUnit">${answerOf(h,6)}こ</span></span><small>${boxText}。いま <span class="countUnit">${totalOf(h)}こ</span></small>`;
+  }
+  $('hiddenNote').textContent=hidden.size ? 'あかい ブロックは、はじめの むきで かくれていた ブロックだよ。' : 'だんごとに かぞえて、たしてみよう。';
+  if(stage===6) $('hiddenNote').textContent='てんせんの うすい ブロックが、たりない ところだよ。';
+  $('explainSvg').replaceChildren();
+  counts.forEach((n,z)=>{
+    const panel=document.createElement('div'); panel.className='layer';
+    const svg=svgEl('svg',{role:'img','aria-label':`${z+1}だんめ ${n}こ`});
+    const map=h.map(col=>col.map(height=>stage===6 || height>z?1:0)), marked=new Set(),missing=new Set();
+    h.forEach((col,x)=>col.forEach((height,y)=>{
+      if (hidden.has(`${x},${y},${z}`)) marked.add(`${x},${y},0`);
+      if(stage===6 && height<=z) missing.add(`${x},${y},0`);
+    }));
+    drawScene(svg,map,rotation,true,marked,missing);
+    // 全段で床全体と1段の高さを使い、個数による拡大を防ぐ。
+    const floorMap=rotateMap(h,rotation),w=floorMap.length,d=floorMap[0].length;
+    svg.setAttribute('viewBox',`${-d*30-12} -42 ${(w+d)*30+24} ${(w+d)*15+54}`);
+    const label=document.createElement('p');
+    label.innerHTML=`<span class="layerCount">${z+1}だんめ ${n}こ</span>`+(stage===6?`<span class="layerCount">あと ${h.length*h[0].length-n}こ</span>`:'');
+    panel.append(svg,label); $('explainSvg').append(panel);
+  });
+  if (!$('explain').open) $('explain').showModal();
+  // 重ねた段を横並びへ分ける。せまい画面では2列にする。
+  const container=$('explainSvg').getBoundingClientRect();
+  const motions=[...$('explainSvg').querySelectorAll('.layer svg')].map((svg,z)=>{
+    const box=svg.getBoundingClientRect();
+    return {svg,x:container.x+container.width/2-box.x-box.width/2,y:container.y+75-z*12-box.y-box.height/2};
+  });
+  cancelAnimationFrame(explainFrame);
+  const began=Date.now(), duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+  function animate() {
+    const t=duration ? Math.min(1,(Date.now()-began)/duration) : 1, remaining=(1-t)**3;
+    motions.forEach(({svg,x,y})=>{svg.style.transform=`translate(${x*remaining}px,${y*remaining}px)`;});
+    if(t<1) explainFrame=requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// ===== タップとキーボード（ドラッグ不要） =====
+['7','8','9','4','5','6','1','2','3','del','0','ok'].forEach(key=>{
+  // 最後の行は「けす」「0」、その下に大きな回答ボタン。
+  const b=document.createElement('button'); b.className='btn'+(key==='ok'?' ok':''); b.dataset.key=key;
+  b.textContent=key==='del'?'けす':key==='ok'?'こたえる':key;
+  b.onclick=()=>press(key); $('pad').append(b);
+});
+document.addEventListener('keydown',e=>{
+  if (phase!=='answer' || $('hint').open || $('explain').open) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+  else if (e.key==='Backspace' || e.key==='Enter') { e.preventDefault(); press(e.key==='Enter'?'ok':'del'); }
+});
+$('snd').onclick=()=>{ const d=data(); d.sound=d.sound===false; save(d); soundLabel(); };
+$('left').onclick=()=>turn(-1); $('right').onclick=()=>turn(1);
+$('hintOpen').onclick=openHint; $('hintClose').onclick=()=>$('hint').close();
+$('check').onclick=openExplanation; $('explainClose').onclick=()=>$('explain').close();
+$('explain').addEventListener('close',()=>{ if (!$('explain').open) cancelAnimationFrame(explainFrame); });
+$('next').onclick=next; $('explainNext').onclick=next;
+$('quit').onclick=menu; $('toMenu').onclick=menu; $('again').onclick=()=>start(stage);
+showTotal(); soundLabel(); renderMenu();
+</script>
+</body>
+</html>

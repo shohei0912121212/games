@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ながさ・かさ</title>
+<style>
+  /* ===== 九九クラフトと共通の見た目 ===== */
+  :root { --bg:#3b2a1a; --panel:#f4e3b5; --ink:#0b1a10; --ok:#5cb85c; --ng:#e05d5d; --blue:#1d5fbf; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+         color:#fff; font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; user-select:none; }
+  rt { font-size:.5em; }
+  .blk { box-shadow: inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.28); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:rgba(0,0,0,.3); }
+  header a, header button { color:#fff; text-decoration:none; font-size:1rem; background:none; border:2px solid #fff; padding:6px 10px; cursor:pointer; }
+  .total { font-size:1.3rem; font-weight:bold; }
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  h1 { text-align:center; margin:8px 0 14px; font-size:2rem; text-shadow:3px 3px 0 #000; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:16px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 10px; font-size:1.3rem; }
+  .btn { font:inherit; font-weight:bold; font-size:1.15rem; color:var(--ink); background:#fff; border:3px solid var(--ink);
+         padding:12px 14px; box-shadow:0 5px 0 var(--ink); cursor:pointer; }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  .btn.sel { background:#ffd24d; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .modes .btn { text-align:left; min-height:84px; }
+  .modes .btn small { display:block; font-weight:normal; font-size:.85rem; margin-top:4px; }
+  .levels { display:flex; flex-wrap:wrap; gap:10px; }
+  .best { font-size:.95rem; margin-top:10px; line-height:1.6; }
+  .hidden { display:none !important; }
+
+  /* キャラ（九九クラフトと同じ） */
+  .buddy { display:flex; align-items:center; gap:12px; justify-content:center; margin:12px 0; }
+  .face { width:54px; height:54px; background:#e8a33d; position:relative; flex:none; }
+  .face::before, .face::after { content:""; position:absolute; top:16px; width:9px; height:11px; background:#0b1a10; }
+  .face::before { left:12px; } .face::after { right:12px; }
+  .face i { position:absolute; left:17px; bottom:10px; width:20px; height:6px; background:#0b1a10; }
+  .say { background:#fff; color:var(--ink); border:3px solid var(--ink); padding:8px 12px; font-size:1.1rem; font-weight:bold; }
+
+  /* ===== 問題画面 ===== */
+  .qhead { display:flex; justify-content:space-between; align-items:center; font-size:1.1rem; margin-bottom:8px; gap:6px; }
+  .qbox { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:12px 10px; position:relative; text-align:center; }
+  .visual { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; }
+  .qtext { font-size:1.45rem; font-weight:bold; line-height:1.6; margin-top:8px; }
+  .plus { position:absolute; right:18px; top:6px; font-size:1.6rem; font-weight:bold; color:#2e8b2e; animation:up .9s forwards; }
+  @keyframes up { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-40px)} }
+  .shake { animation:shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+  .okflash { background:#d8f5c9 !important; }
+  .ngflash { background:#fbd3d3 !important; }
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .choices.c3 { grid-template-columns:1fr 1fr 1fr; }
+  .choices .btn { font-size:1.6rem; min-height:64px; display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; }
+  .choices .btn.right { background:#7ed957; }
+  .choices .btn.wrong { background:#f2b5b5; }
+  .hintbox { background:#fff; color:var(--ink); border:4px solid var(--ink); padding:8px 12px; margin-top:10px; font-size:1.1rem; font-weight:bold; text-align:center; line-height:1.7; }
+  .explain { background:#fff; color:var(--ink); border:5px solid var(--ink); padding:10px 12px; margin-top:12px; font-size:1.15rem; line-height:1.6; text-align:center; }
+  .explain .next { display:block; margin:8px auto 0; background:#7ed957; font-size:1.4rem; padding:8px 40px; }
+  .explain .chosen { font-size:.9rem; margin-top:4px; }
+  .result { text-align:center; }
+  .result .big { font-size:2.6rem; font-weight:bold; margin:6px 0; }
+  @media (max-width:520px) {
+    h1 { font-size:1.6rem; }
+    .qtext { font-size:1.2rem; }
+    .choices .btn { font-size:1.3rem; padding:10px 4px; }
+  }
+  /* ものさし・式・くらべる */
+  svg.ruler { width:100%; max-width:600px; height:auto; display:block; margin:0 auto; }
+  svg.ruler text { font-family:inherit; }
+  .eq { font-size:2.4rem; font-weight:bold; background:#fff; border:4px solid var(--ink); padding:8px 18px; }
+  .eq .box { display:inline-block; min-width:1.2em; color:var(--blue); border:4px dashed var(--blue); line-height:1.1; padding:0 4px; }
+  .table { font-size:1rem; margin-top:4px; background:#f4e3b5; border:3px solid var(--ink); display:inline-block; padding:2px 10px; }
+  .cmpcard { background:#fff; border:4px solid var(--ink); padding:6px 22px; min-width:140px; }
+  .cmpcard small { display:block; font-size:.9rem; }
+  .cmpcard b { font-size:2.4rem; }
+  .vs { font-size:1.5rem; font-weight:bold; }
+  .cmpbar { display:flex; align-items:center; gap:8px; margin:4px auto; max-width:560px; }
+  .cmpbar .cl { width:6.5em; text-align:right; font-weight:bold; flex:none; }
+  .cmpbar .bar { height:20px; border:3px solid var(--ink); }
+  .cmpbar .bar.a { background:#4aa3df; } .cmpbar .bar.b { background:#e8a33d; }
+  .cmpbar .cv { flex:none; font-size:.95rem; }
+  #quiz.explaining .qbox svg.ruler { max-width:420px; }
+  #quiz.explaining .eq, #quiz.explaining .cmpcard b { font-size:1.7rem; }
+  #quiz.explaining .qtext { font-size:1.1rem; margin-top:2px; }
+  .explain svg.ruler { max-width:500px; }
+  @media (max-width:520px) {
+    .eq { font-size:1.6rem; padding:6px 10px; }
+    .cmpcard { min-width:110px; padding:4px 10px; } .cmpcard b { font-size:1.7rem; }
+    .cmpbar .cl { width:5em; font-size:.9rem; }
+  }
+
+  /* T18: 小さい操作ボタンも44px以上にする。 */
+  button, a.btn, header a { min-width:44px; min-height:44px; }
+  a.btn, header a { display:inline-flex; align-items:center; justify-content:center; }
+  header a, header button { flex-shrink:0; }
+  @media (min-width:521px) and (max-height:640px) {
+    header { padding:4px 14px; }
+    main { padding-top:6px; }
+    #quiz.explaining .qbox { padding:6px; }
+    #quiz.explaining .qbox svg.ruler { max-width:360px; }
+    #quiz.explaining .explain { padding:6px 10px; margin-top:8px; }
+  }
+
+/* T25 G1: 600px幅より大きい画面だけ、選択の箱を左右に並べる。文字サイズは維持。 */
+@media(min-width:601px){
+ #menu:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+ #menu>h1{grid-column:1;grid-row:1;align-self:center;margin:8px 0}
+ #menu>.buddy{grid-column:2;grid-row:1;margin:0}
+ #menu>.panel{margin-bottom:0;padding:8px;min-width:0}
+ #menu>.panel h2{margin-bottom:10px}
+ #menu .modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #menu .modes .btn{padding:10px;min-width:0;word-break:keep-all;overflow-wrap:normal}
+ #menu .modes .btn small{word-break:normal;overflow-wrap:anywhere}
+ #menu .levels{flex-direction:column;align-items:stretch}
+ #menu .dans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #menu .dans .btn{min-width:0;padding:6px 2px}
+ #menu>div:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+  <button id="snd">🔊</button>
+</header>
+
+<main>
+  <!-- ===== メニュー ===== -->
+  <section id="menu">
+    <h1>ながさ・かさ</h1>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say">ものさしの めもりと たんいを マスターしよう！</div></div>
+    <div class="panel">
+      <h2>① あそびかたを えらぶ</h2>
+      <div class="modes" id="modes"></div>
+    </div>
+    <div class="panel">
+      <h2>② むずかしさを えらぶ</h2>
+      <div class="levels" id="levels"></div>
+      <div class="best" id="best"></div>
+    </div>
+    <div style="text-align:center"><button class="btn" id="start" style="font-size:1.5rem;padding:14px 40px;background:#7ed957">スタート！</button></div>
+  </section>
+
+  <!-- ===== 問題 ===== -->
+  <section id="quiz" class="hidden">
+    <div class="qhead">
+      <span id="qnum"></span>
+      <span>
+        <button class="btn hidden" id="hint" style="font-size:.9rem;padding:4px 10px;box-shadow:none"></button>
+        <button class="btn" id="quit" style="font-size:.9rem;padding:4px 10px;box-shadow:none">やめる</button>
+      </span>
+    </div>
+    <div class="qbox" id="qbox">
+      <div class="visual" id="visual"></div>
+      <div class="qtext" id="qtext"></div>
+    </div>
+    <div id="hintbox" class="hintbox hidden"></div>
+    <div id="answer"></div>
+    <div id="explain" class="explain hidden"></div>
+  </section>
+
+  <!-- ===== けっか ===== -->
+  <section id="result" class="hidden">
+    <div class="panel result">
+      <h2>けっか</h2>
+      <div class="big" id="rscore"></div>
+      <div id="rdetail" style="font-size:1.2rem;line-height:1.8"></div>
+    </div>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say" id="rsay"></div></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="again" style="background:#7ed957">もういちど</button>
+      <button class="btn" id="tomenu">えらびなおす</button>
+      <a class="btn" href="../index.html" style="text-decoration:none">しまメニューで いえを みる</a>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// 小さな道具
+// ============================================================
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const R = (k, r) => `<ruby>${k}<rt>${r}</rt></ruby>`;   // ふりがな
+
+// 正解＋まちがい（cands から 正解と ちがう ものを 3つ）→ シャッフルした 4択
+// fmt：表示用の関数。表示が 同じに なるものは 1つに まとめる
+function choicesFrom(ans, cands, fmt, n = 4) {
+  const seen = new Set([fmt(ans)]), list = [ans];
+  for (const c of cands) {
+    if (list.length >= n) break;
+    if (c === null || c === undefined || (typeof c === "number" && (c <= 0 || !Number.isFinite(c)))) continue;
+    const k = fmt(c); if (!seen.has(k)) { seen.add(k); list.push(c); }
+  }
+  let guard = 0;
+  while (list.length < n && guard++ < 200 && typeof ans === "number") {
+    const c = ans + (rnd(21) - 10) * (ans >= 20 ? 2 : 1); const k = fmt(c);
+    if (c > 0 && !seen.has(k)) { seen.add(k); list.push(c); }
+  }
+  shuffle(list);
+  return { choices: list.map(fmt), correct: list.findIndex(x => fmt(x) === fmt(ans)) };
+}
+
+// ============================================================
+// このアプリの 問題づくり
+// ============================================================
+const SAVE_NS = ["kazu", "nagasa"];   // 保存場所：manabi_craft_v1 → kazu.nagasa
+const PERFECT_SAY = "かんぺき！ たんい マスターだね！";
+const MODES = [
+  { v:"ruler", short:"はかろう", label:"📏 はかろう",          note:"ものさしの めもりを よもう" },
+  { v:"conv",  short:"へんしん", label:"🔄 たんい へんしん",    note:"3cm5mm ＝ □mm" },
+  { v:"cmp",   short:"くらべる", label:"⚖️ どっちが おおきい？", note:"たんいが ちがう 2つを くらべよう" },
+  { v:"calc",  short:"けいさん", label:"➕ けいさん",          note:"3cm4mm ＋ 2cm8mm" },
+];
+const LEVELS = [
+  { v:1, label:"🌱 かんたん" },
+  { v:2, label:"🌿 ふつう" },
+  { v:3, label:"🔥 むずかしい" },
+];
+const TABLE = `📏 1cm ＝ 10mm　　1m ＝ 100cm<br>🥛 1L ＝ 10dL　　1dL ＝ 100mL　　1L ＝ 1000mL`;
+const HINT = {
+  ruler: { label:"💡 ヒント", html:`${R("大","おお")}きい めもり 1つ ＝ 1cm<br>${R("小","ちい")}さい めもり 1つ ＝ 1mm（1cmを 10こに わけた 1つ）` },
+  conv:  { label:"📋 たんいの ひょう", html:TABLE },
+  cmp:   { label:"📋 たんいの ひょう", html:TABLE },
+  calc:  { label:"📋 たんいの ひょう", html:TABLE },
+};
+const BIG = R("大","おお") + "きい", SMALL = R("小","ちい") + "さい";
+
+// 2つの たんい（大きい・小さい）。v は 小さい たんいの かず
+const K = {
+  cm: { big:"cm", small:"mm", f:10,  len:true },
+  m:  { big:"m",  small:"cm", f:100, len:true },
+  L:  { big:"L",  small:"dL", f:10,  len:false },
+};
+function fmtK(v, k) {
+  const b = Math.floor(v / k.f), s = v % k.f;
+  return ((b ? b + k.big : "") + (s ? s + k.small : "")) || "0" + k.small;
+}
+const fcm = v => fmtK(v, K.cm);
+const card = html => `<div class="eq">${html}</div>`;
+
+// ---------- ① はかろう：ものさし（1mm＝5px） ----------
+const RULER_COLORS = ["#4aa3df", "#7ed957", "#e8a33d", "#e05d5d"];
+function rulerSvg(start, len, color, explain) {
+  const X = mm => 20 + mm * 5, end = start + len;
+  let s = `<svg class="ruler" viewBox="0 0 540 112">`;
+  // ぼう（ブロック風）
+  s += `<rect x="${X(start)}" y="22" width="${len * 5}" height="22" fill="${color}" stroke="#0b1a10" stroke-width="3"/>
+        <rect x="${X(start)}" y="22" width="${Math.min(10, len * 5)}" height="22" fill="rgba(0,0,0,.25)"/>
+        <line x1="${X(start)}" y1="44" x2="${X(start)}" y2="54" stroke="#0b1a10" stroke-dasharray="3 2" stroke-width="2"/>
+        <line x1="${X(end)}" y1="44" x2="${X(end)}" y2="54" stroke="#0b1a10" stroke-dasharray="3 2" stroke-width="2"/>`;
+  // ものさし
+  s += `<rect x="8" y="54" width="524" height="54" fill="#f7e7b0" stroke="#0b1a10" stroke-width="3"/>`;
+  if (explain) {   // 1cm ごとに 色を かえて ぬる。のこりの mm は ピンク
+    const full = Math.floor(len / 10);
+    for (let k = 0; k < full; k++) {
+      const a = X(start + k * 10);
+      s += `<rect x="${a}" y="55" width="50" height="22" fill="${k % 2 ? "#9fd8ff" : "#ffd24d"}"/>
+            <text x="${a + 25}" y="16" font-size="13" text-anchor="middle" font-weight="bold" fill="#0b1a10">${k + 1}</text>`;
+    }
+    if (len % 10) s += `<rect x="${X(start + full * 10)}" y="55" width="${(len % 10) * 5}" height="22" fill="#ff9a9a"/>`;
+  }
+  for (let mm = 0; mm <= 100; mm++) {
+    const h = mm % 10 === 0 ? 22 : mm % 5 === 0 ? 15 : 9;
+    s += `<line x1="${X(mm)}" y1="55" x2="${X(mm)}" y2="${55 + h}" stroke="#0b1a10" stroke-width="${mm % 10 === 0 ? 2 : 1}"/>`;
+    if (mm % 10 === 0) s += `<text x="${X(mm)}" y="98" font-size="16" text-anchor="middle" font-weight="bold" fill="#0b1a10">${mm / 10}</text>`;
+  }
+  return s + `</svg>`;
+}
+function genRuler(level) {
+  let start = 0, len;
+  if (level === 1) len = (1 + rnd(9)) * 10;
+  else { len = 12 + rnd(level === 2 ? 75 : 50); if (len % 10 === 0) len += 3; }
+  if (level === 3) start = (1 + rnd(3)) * 10;
+  const end = start + len, color = pick(RULER_COLORS);
+  const cands = level === 3 ? [end, len + 1, len - 1, len + 10] : [len + 1, len - 1, len + 10, len - 10, len + 2];
+  const { choices, correct } = choicesFrom(len, cands, fcm);
+  const b = Math.floor(len / 10), sm = len % 10;
+  let exp = `${BIG} めもり（1cm）が <b>${b}こ</b> で ${b}cm` + (sm ? `、のこりの ${SMALL} めもり（1mm）が <b>${sm}こ</b> で ${sm}mm` : "");
+  if (level === 3) exp = `ぼうは ${fcm(start)} から ${fcm(end)} まで。<b>${fcm(end)} − ${fcm(start)} ＝ ${fcm(len)}</b><br><small>はしが 0 じゃない ときは ひきざん（または ぬった 1cmの かずを かぞえる）</small>`;
+  return {
+    key: `r:${start}:${len}`,
+    visual: rulerSvg(start, len, color, false),
+    text: `この ぼうの ながさは？`,
+    choices, correct,
+    explain: rulerSvg(start, len, color, true) + `<div>${exp}</div>`,
+  };
+}
+
+// ---------- ② たんい へんしん ----------
+const n1 = (a, b) => a + rnd(b - a + 1);   // a〜b の 整数
+const CONV = {
+  cm2mm:  () => { const b = n1(1, 9);  return { t:`${b}cm ＝ □mm`, ans:b * 10, u:"mm", c:[b, b * 100, b + 10, b * 10 + 10], e:`1cm ＝ 10mm だから、${b}cm ＝ ${b * 10}mm` }; },
+  mm2cm:  () => { const b = n1(1, 9);  return { t:`${b * 10}mm ＝ □cm`, ans:b, u:"cm", c:[b * 10, b * 100, b + 1, b + 10], e:`10mm ＝ 1cm だから、${b * 10}mm ＝ ${b}cm` }; },
+  L2dL:   () => { const b = n1(1, 9);  return { t:`${b}L ＝ □dL`, ans:b * 10, u:"dL", c:[b, b * 100, b + 10, b * 10 + 10], e:`1L ＝ 10dL だから、${b}L ＝ ${b * 10}dL` }; },
+  dL2L:   () => { const b = n1(1, 9);  return { t:`${b * 10}dL ＝ □L`, ans:b, u:"L", c:[b * 10, b * 100, b + 1, b + 10], e:`10dL ＝ 1L だから、${b * 10}dL ＝ ${b}L` }; },
+  cmmm2mm:() => { const b = n1(1, 9), s = n1(1, 9); return { t:`${b}cm${s}mm ＝ □mm`, ans:b * 10 + s, u:"mm", c:[b + s, b * 100 + s, s * 10 + b, b * 10 + s + 10], e:`${b}cm ＝ ${b * 10}mm。${b * 10}mm と ${s}mm で ${b * 10 + s}mm` }; },
+  LdL2dL: () => { const b = n1(1, 9), s = n1(1, 9); return { t:`${b}L${s}dL ＝ □dL`, ans:b * 10 + s, u:"dL", c:[b + s, b * 100 + s, s * 10 + b, b * 10 + s + 10], e:`${b}L ＝ ${b * 10}dL。${b * 10}dL と ${s}dL で ${b * 10 + s}dL` }; },
+  mm2cmmm:() => { const b = n1(1, 9), s = n1(1, 9), v = b * 10 + s;
+    return { t:`${v}mm ＝ □cm□mm`, ans:`${b}cm${s}mm`, c:[`${s}cm${b}mm`, `${v}cm`, `${b * 10}cm${s}mm`, `${b + 1}cm${s}mm`], e:`${b * 10}mm ＝ ${b}cm。のこりは ${s}mm だから ${b}cm${s}mm` }; },
+  m2cm:   () => { const b = n1(1, 5);  return { t:`${b}m ＝ □cm`, ans:b * 100, u:"cm", c:[b * 10, b * 1000, b * 100 + 10, b], e:`1m ＝ 100cm だから、${b}m ＝ ${b * 100}cm` }; },
+  dL2mL:  () => { const b = n1(1, 9);  return { t:`${b}dL ＝ □mL`, ans:b * 100, u:"mL", c:[b * 10, b * 1000, b, b * 100 + 10], e:`1dL ＝ 100mL だから、${b}dL ＝ ${b * 100}mL` }; },
+  mcm2cm: () => { const b = n1(1, 3), s = n1(2, 19) * 5; return { t:`${b}m${s}cm ＝ □cm`, ans:b * 100 + s, u:"cm", c:[b + s, b * 10 + s, b * 100 + s + 100, b * 1000 + s], e:`${b}m ＝ ${b * 100}cm。${b * 100}cm と ${s}cm で ${b * 100 + s}cm` }; },
+  cm2mcm: () => { const b = n1(1, 3), s = n1(2, 19) * 5, v = b * 100 + s, t10 = Math.floor(v / 10);
+    return { t:`${v}cm ＝ □m□cm`, ans:`${b}m${s}cm`, c:[`${s}m${b}cm`, `${t10}m` + (v % 10 ? `${v % 10}cm` : ""), `${b + 1}m${s}cm`, `${v}m`], e:`100cm ＝ 1m。${b * 100}cm ＝ ${b}m で、のこりは ${s}cm だから ${b}m${s}cm` }; },
+  L2mL:   () => { const b = n1(1, 5);  return { t:`${b}L ＝ □mL`, ans:b * 1000, u:"mL", c:[b * 100, b * 10, b * 10000, b * 1000 + 100], e:`1L ＝ 1000mL だから、${b}L ＝ ${b * 1000}mL` }; },
+  LdL2mL: () => { const b = n1(1, 2), s = n1(1, 9); return { t:`${b}L${s}dL ＝ □mL`, ans:b * 1000 + s * 100, u:"mL", c:[b * 10 + s, b * 100 + s * 10, b * 1000 + s, b * 1000 + s * 10], e:`${b}L ＝ ${b * 1000}mL、${s}dL ＝ ${s * 100}mL。あわせて ${b * 1000 + s * 100}mL` }; },
+  mm2cmB: () => { const b = n1(10, 15); return { t:`${b * 10}mm ＝ □cm`, ans:b, u:"cm", c:[b * 10, b * 100, b + 1, b - 1], e:`10mm ＝ 1cm。${b * 10}mm は 10mmが ${b}こ だから ${b}cm` }; },
+};
+const CONV_LV = { 1:["cm2mm", "mm2cm", "L2dL", "dL2L"], 2:["cmmm2mm", "LdL2dL", "mm2cmmm", "m2cm", "dL2mL"], 3:["mcm2cm", "cm2mcm", "L2mL", "LdL2mL", "mm2cmB", "dL2mL"] };
+function genConv(level) {
+  const q = CONV[pick(CONV_LV[level])]();
+  const fmt = typeof q.ans === "number" ? (n => n + q.u) : (x => x);
+  const { choices, correct } = choicesFrom(q.ans, q.c, fmt);
+  return {
+    key: `c:${q.t}`,
+    visual: card(q.t.replace(/□/g, `<span class="box">□</span>`)),
+    text: `□に はいる かずは？`,
+    choices, correct,
+    explain: `<div>${q.e}</div><div class="table">${TABLE}</div>`,
+  };
+}
+
+// ---------- ③ どっちが おおきい？ ----------
+// 小さい たんいに そろえて くらべる。[ひだりの表示, ひだりの量, みぎの表示, みぎの量, そろえた たんい, ながさ？]
+const CMP = {
+  cm_mm:   () => { const a = n1(2, 9), B = a * 10 + pick([-6, -3, 0, 0, 3, 6]); return [`${a}cm`, a * 10, `${B}mm`, B, "mm", true]; },
+  L_dL:    () => { const a = n1(1, 4), B = a * 10 + pick([-3, -1, 0, 0, 1, 3]); return [`${a}L`, a * 10, `${B}dL`, B, "dL", false]; },
+  cmmm_mm: () => { const v = n1(1, 9) * 10 + n1(1, 9), B = v + pick([-5, -1, 0, 1, 5, 9]); return [fcm(v), v, `${B}mm`, B, "mm", true]; },
+  m_cm:    () => { const a = n1(1, 3), B = a * 100 + pick([-20, -5, 0, 5, 20]); return [`${a}m`, a * 100, `${B}cm`, B, "cm", true]; },
+  LdL_dL:  () => { const v = n1(1, 4) * 10 + n1(1, 9), B = v + pick([-4, -1, 0, 1, 4]); return [fmtK(v, K.L), v, `${B}dL`, B, "dL", false]; },
+  dL_mL:   () => { const a = n1(1, 9), B = a * 100 + pick([-50, -10, 0, 10, 50]); return [`${a}dL`, a * 100, `${B}mL`, B, "mL", false]; },
+  mcm_cm:  () => { const v = n1(1, 2) * 100 + n1(1, 19) * 5, B = v + pick([-15, -5, 0, 5, 15]); return [fmtK(v, K.m), v, `${B}cm`, B, "cm", true]; },
+  L_mL:    () => { const a = n1(1, 3), B = a * 1000 + pick([-200, -100, 0, 100, 200]); return [`${a}L`, a * 1000, `${B}mL`, B, "mL", false]; },
+};
+const CMP_LV = { 1:["cm_mm", "L_dL"], 2:["cmmm_mm", "m_cm", "LdL_dL", "cm_mm"], 3:["dL_mL", "mcm_cm", "L_mL", "cmmm_mm"] };
+function genCmp(level) {
+  let [ah, av, bh, bv, u, isLen] = CMP[pick(CMP_LV[level])]();
+  if (rnd(2)) [ah, av, bh, bv] = [bh, bv, ah, av];        // 左右を ランダムに
+  const correct = av > bv ? 0 : av === bv ? 1 : 2;
+  const word = isLen ? "ながい" : "おおい";
+  const max = Math.max(av, bv);
+  const bar = (h, v, cls) => `<div class="cmpbar"><span class="cl">${h}</span><span class="bar ${cls}" style="width:${Math.round(v / max * 100)}%"></span><span class="cv">${v}${u}</span></div>`;
+  const concl = correct === 1 ? `どちらも おなじ` : `<b>${correct === 0 ? "ひだり" : "みぎ"}</b> の ほうが ${word}`;
+  return {
+    key: `m:${ah}:${bh}`,
+    visual: `<div class="cmpcard"><small>ひだり</small><b>${ah}</b></div><div class="vs">と</div><div class="cmpcard"><small>みぎ</small><b>${bh}</b></div>`,
+    text: `どっちが ${word}？`,
+    choices: ["◀ ひだり", "おなじ", "みぎ ▶"], correct,
+    explain: `<div>${u} に そろえると　${ah} ＝ <b>${av}${u}</b>、${bh} ＝ <b>${bv}${u}</b></div>` +
+             bar(ah, av, "a") + bar(bh, bv, "b") + `<div>${concl}</div>`,
+  };
+}
+
+// ---------- ④ けいさん ----------
+function genCalc(level) {
+  let type;
+  if (level === 1) type = pick(["add", "sub"]);
+  else if (level === 2) type = pick(["addc", "addc", "sub"]);
+  else type = pick(["subb", "subb", "addm"]);
+  const k = type === "addm" ? K.m : pick([K.cm, K.L]);
+  const step = k === K.m ? 10 : 1, f = k.f;
+  let b1, s1, b2, s2;
+  if (type === "add")  { b1 = n1(1, 5); b2 = n1(1, 4); s1 = n1(1, 7); s2 = n1(1, 9 - s1); }
+  if (type === "addc") { b1 = n1(1, 5); b2 = n1(1, 4); s1 = n1(2, 9); s2 = n1(Math.max(1, 10 - s1), 9); }
+  if (type === "sub")  { b1 = n1(3, 9); b2 = n1(1, b1 - 1); s1 = n1(2, 9); s2 = n1(1, s1 - 1); }
+  if (type === "subb") { b1 = n1(3, 9); b2 = n1(1, b1 - 1); s1 = n1(1, 8); s2 = n1(s1 + 1, 9); }
+  if (type === "addm") { b1 = n1(1, 3); b2 = n1(0, 2); s1 = n1(3, 9) * 10; s2 = n1(Math.max(1, 10 - s1 / 10), 9) * 10; }
+  const A = b1 * f + s1, B = b2 * f + s2, plus = type.startsWith("add");
+  const ans = plus ? A + B : A - B;
+  const fmt = v => fmtK(v, k);
+  const sb = plus ? s1 + s2 : s1 - s2, bb = plus ? b1 + b2 : b1 - b2;
+  const raw = (b, s) => `${b}${k.big}${s}${k.small}`;
+  // まちがいの選択肢は「ちがう量」だけ（6cm14mm と 7cm4mm は おなじ量なので 入れない：レビューC1）
+  // くりさがりで 大きい方から 小さい方を ひいてしまった こたえは ちがう量なので 入れる
+  const cands = [];
+  if (type === "subb") cands.push(raw(bb, Math.abs(sb)));
+  cands.push(...[ans + f, ans - f, ans + step, ans - step, ans + 2 * step, ans - 2 * step].filter(x => x > 0).map(fmt));
+  const { choices, correct } = choicesFrom(fmt(ans), cands, x => x);
+  const op = plus ? "＋" : "−";
+  let e = `おなじ たんい どうしで けいさんしよう<br>`;
+  if (type === "subb") {
+    e += `${s1}${k.small} から ${s2}${k.small} は ひけないので、1${k.big}（＝${f}${k.small}）を くずす<br>` +
+         `→ ${raw(b1 - 1, s1 + f)} − ${fmt(B)}：${k.big}は ${b1 - 1} − ${b2} ＝ ${b1 - 1 - b2}、${k.small}は ${s1 + f} − ${s2} ＝ ${s1 + f - s2}`;
+  } else {
+    e += `${k.big}：${b1} ${op} ${b2} ＝ ${bb}${k.big}　${k.small}：${s1} ${op} ${s2} ＝ ${sb}${k.small}`;
+    if (plus && sb >= f) e += `<br>${sb}${k.small} は ${f}${k.small}（＝1${k.big}）いじょう なので くりあがり → 1${k.big}${sb - f ? (sb - f) + k.small : ""}` +
+                              `<br>${bb}${k.big} と 1${k.big}${sb - f ? (sb - f) + k.small : ""} で <b>${fmt(ans)}</b>`;
+  }
+  return {
+    key: `k:${A}${op}${B}:${k.big}`,
+    visual: card(`${fmt(A)} ${op} ${fmt(B)} ＝ <span class="box">？</span>`),
+    text: `こたえは どれ？`,
+    choices, correct,
+    explain: `<div>${e}</div>`,
+  };
+}
+
+const GEN = { ruler: genRuler, conv: genConv, cmp: genCmp, calc: genCalc };
+
+
+// ============================================================
+// 保存データ（既存の blocks・kuku・sekai・katachi などは そのまま残す）
+// ============================================================
+const SAVE_KEY = "manabi_craft_v1";   // 島メニュー・ほかのアプリと共通
+const QUESTIONS = 10;
+const BONUS_PERFECT = 5;
+const PRAISE = ["すごい！", "ナイス！", "その ちょうし！", "てんさい！", "かんぺき！", "やるね！"];
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+function save(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
+function data() {
+  const d = load();
+  d.blocks ??= 0;
+  d[SAVE_NS[0]] ??= {};
+  d[SAVE_NS[0]][SAVE_NS[1]] ??= { best:{}, level:1 };
+  d[SAVE_NS[0]][SAVE_NS[1]].best ??= {};
+  return d;
+}
+const mine = d => d[SAVE_NS[0]][SAVE_NS[1]];
+function showTotal() { $("total").textContent = data().blocks; }
+
+// ============================================================
+// 音（九九クラフトと同じ ピコ音）
+// ============================================================
+let soundOn = (load().sound ?? true);
+let actx = null;
+function beep(freqs) {
+  if (!soundOn) return;
+  try {
+    actx ??= new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.06, actx.currentTime + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.09 + 0.12);
+      o.connect(g); g.connect(actx.destination);
+      o.start(actx.currentTime + i * 0.09); o.stop(actx.currentTime + i * 0.09 + 0.13);
+    });
+  } catch (e) {}
+}
+const SND_OK = [880, 1320], SND_NG = [220, 160], SND_END = [660, 880, 1100, 1320];
+
+// ============================================================
+// メニュー
+// ============================================================
+let mode = MODES[0].v, level = mine(data()).level || 1;
+function renderMenu() {
+  const mb = $("modes"); mb.innerHTML = "";
+  MODES.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "btn" + (mode === m.v ? " sel" : ""); b.dataset.mode = m.v;
+    b.innerHTML = `${m.label}<small>${m.note}</small>`;
+    b.onclick = () => { mode = m.v; renderMenu(); };
+    mb.appendChild(b);
+  });
+  const lb = $("levels"); lb.innerHTML = "";
+  LEVELS.forEach(l => {
+    const b = document.createElement("button");
+    b.className = "btn" + (level === l.v ? " sel" : "");
+    b.innerHTML = l.label;
+    b.onclick = () => { level = l.v; const d = data(); mine(d).level = level; save(d); renderMenu(); };
+    lb.appendChild(b);
+  });
+  const best = mine(data()).best;
+  $("best").innerHTML = "🏅 ベスト（10もんで なんもん せいかい／むずかしさ じゅん）：<br>" +
+    MODES.map(m => `${m.short} ${LEVELS.map(l => best[`${m.v}:${l.v}`] ?? "－").join("／")}`).join("　｜　");
+}
+
+// ============================================================
+// クイズの すすめかた
+// ============================================================
+let qs = [], qi = 0, score = 0, earned = 0, locked = false, cur = null, chosenHtml = "";
+let roundId = 0;   // やめる・やりなおしで ふえる。前の回の「つぎへ」の よやくを むこうに する（レビューC3）
+
+// 10問 つくる（同じ問題は なるべく 出さない。足りなければ くり返しを ゆるす）
+function makeQuestions() {
+  const out = [], seen = new Set();
+  let guard = 0;
+  while (out.length < QUESTIONS) {
+    const q = GEN[mode](level);
+    if (seen.has(q.key) && guard++ < 400) continue;
+    if (out.length && out[out.length - 1].key === q.key && guard++ < 800) continue;   // つづけて 同じは さける
+    seen.add(q.key); out.push(q);
+  }
+  return out;
+}
+
+function startQuiz() {
+  roundId++;
+  qs = makeQuestions(); qi = 0; score = 0; earned = 0;
+  $("menu").classList.add("hidden"); $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  $("hintbox").classList.add("hidden");
+  const hint = HINT[mode];
+  $("hint").classList.toggle("hidden", !hint);
+  if (hint) { $("hint").innerHTML = hint.label; $("hintbox").innerHTML = hint.html; }
+  showQ();
+}
+
+function showQ() {
+  cur = qs[qi]; locked = false; chosenHtml = "";
+  $("qnum").textContent = `もんだい ${qi + 1} / ${qs.length}`;
+  $("explain").classList.add("hidden"); $("explain").innerHTML = "";
+  $("quiz").classList.remove("explaining");
+  const qb = $("qbox"); qb.classList.remove("okflash", "ngflash"); qb.querySelectorAll(".plus").forEach(x => x.remove());
+  $("visual").innerHTML = cur.visual || "";
+  $("qtext").innerHTML = cur.text;
+  const box = document.createElement("div");
+  box.className = "choices" + (cur.choices.length === 3 ? " c3" : "");
+  cur.choices.forEach((html, i) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.innerHTML = html; b.dataset.i = i + 1;
+    b.onclick = () => answer(i, b);
+    box.appendChild(b);
+  });
+  $("answer").innerHTML = ""; $("answer").appendChild(box);
+}
+
+function answer(i, btn) {
+  if (locked) return; locked = true;
+  const qb = $("qbox"), ok = i === cur.correct;
+  chosenHtml = btn.innerHTML;
+  if (ok) {
+    score++; earned++;
+    const d = data(); d.blocks += 1; save(d); showTotal();
+    btn.classList.add("right"); qb.classList.add("okflash"); beep(SND_OK);
+    const p = document.createElement("div"); p.className = "plus"; p.textContent = "+1🧱 " + pick(PRAISE); qb.appendChild(p);
+    const rid = roundId;
+    setTimeout(() => { if (rid === roundId) next(); }, 1000);
+  } else {
+    qb.classList.add("ngflash", "shake"); beep(SND_NG);
+    setTimeout(() => qb.classList.remove("shake"), 450);
+    showExplain();
+  }
+}
+
+// まちがえたときの かいせつ（自動で すすまない）
+function showExplain() {
+  const ex = $("explain");
+  $("answer").innerHTML = "";
+  $("hintbox").classList.add("hidden");
+  $("quiz").classList.add("explaining");
+  ex.innerHTML = `<div>こたえは <b style="font-size:1.3em">${cur.choices[cur.correct]}</b></div>` + cur.explain +
+    `<div class="chosen">（えらんだのは ${chosenHtml}）</div>`;
+  ex.classList.remove("hidden");
+  const nb = document.createElement("button");
+  nb.className = "btn next"; nb.id = "next"; nb.textContent = "つぎへ ▶";
+  nb.onclick = next; ex.appendChild(nb);
+  nb.focus({ preventScroll: true });
+  ex.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function next() { qi++; if (qi >= qs.length) finish(); else showQ(); }
+
+function finish() {
+  $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+  const d = data(), key = `${mode}:${level}`, st = mine(d);
+  let bonus = 0, newBest = false;
+  if (score === qs.length) { bonus = BONUS_PERFECT; d.blocks += bonus; earned += bonus; }
+  if ((st.best[key] ?? -1) < score) { st.best[key] = score; newBest = true; }
+  save(d); showTotal(); beep(SND_END);
+  $("rscore").textContent = `${score} / ${qs.length} もん せいかい`;
+  $("rdetail").innerHTML = (bonus ? `ぜんもん せいかい ボーナス +${bonus}🧱<br>` : "") + (newBest ? "🏅 ベスト きろく！<br>" : "") +
+    `もらった ブロック：<b>${earned}こ</b>（ぜんぶで ${d.blocks}こ）`;
+  $("rsay").textContent = score === qs.length ? PERFECT_SAY : score >= 7 ? "いいかんじ！ もう ちょっとで ぜんもん せいかい！" : "まちがえた ところは かいせつを みて もういちど！";
+}
+
+// ============================================================
+// ボタン・キーボード
+// ============================================================
+$("start").onclick = startQuiz;
+$("again").onclick = startQuiz;
+$("tomenu").onclick = () => { $("result").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
+$("quit").onclick = () => { roundId++; $("quiz").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
+$("hint").onclick = () => $("hintbox").classList.toggle("hidden");
+const sndBtn = $("snd");
+sndBtn.textContent = soundOn ? "🔊" : "🔇";
+sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.textContent = soundOn ? "🔊" : "🔇"; const d = load(); d.sound = soundOn; save(d); };
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hidden")) return;
+  if (!$("explain").classList.contains("hidden")) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } return; }
+  if (/^[1-4]$/.test(e.key)) document.querySelector(`.choices .btn[data-i="${e.key}"]`)?.click();
+});
+
+showTotal();
+renderMenu();
+</script>
+</body>
+</html>

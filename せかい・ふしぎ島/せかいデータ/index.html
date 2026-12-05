@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>せかいデータ</title>
+    <style>
+      :root {
+        --bg: #3b2a1a;
+        --panel: #f4e3b5;
+        --ink: #0b1a10;
+        --ok: #5cb85c;
+        --ng: #e05d5d;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        background: var(--bg) repeating-linear-gradient(90deg, transparent 0 46px, #0001 46px 48px);
+        color: white;
+        font-family: "BIZ UDPGothic", "Meiryo", sans-serif;
+      }
+      rt {
+        font-size: 0.5em;
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      button {
+        font: inherit;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 4px solid #2267e5;
+        outline-offset: 2px;
+      }
+      .blk {
+        box-shadow:
+          inset -3px -3px 0 #0004,
+          inset 3px 3px 0 #fff4;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        background: #0005;
+        height: 60px;
+      }
+      header a,
+      header button {
+        color: white;
+        text-decoration: none;
+        font-size: 1rem;
+        background: none;
+        border: 2px solid white;
+        padding: 8px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .total {
+        font-size: 1.3rem;
+        font-weight: bold;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 12px;
+      }
+      h1 {
+        text-align: center;
+        margin: 8px 0 14px;
+        text-shadow: 3px 3px #000;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 1.2rem;
+      }
+      .panel {
+        background: var(--panel);
+        color: var(--ink);
+        border: 5px solid var(--ink);
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+      .btn {
+        font-weight: bold;
+        font-size: 1.05rem;
+        color: var(--ink);
+        background: white;
+        border: 3px solid var(--ink);
+        padding: 10px 12px;
+        min-height: 48px;
+        box-shadow: 0 4px var(--ink);
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px var(--ink);
+      }
+      .btn.sel {
+        background: #ffd24d;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .modes .btn {
+        text-align: left;
+        min-height: 84px;
+        font-size: 1.2rem;
+      }
+      .btn small {
+        display: block;
+        font-weight: normal;
+        font-size: 0.85rem;
+        margin-top: 5px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .regions {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      .regions .btn {
+        font-size: 0.95rem;
+      }
+      .tools {
+        justify-content: center;
+        margin: 16px 0;
+      }
+      .muted {
+        font-size: 0.9rem;
+        line-height: 1.7;
+      }
+      .hidden {
+        display: none !important;
+      }
+      #notice {
+        min-height: 1.5em;
+        color: #ffe079;
+        text-align: center;
+      }
+      #saveNotice {
+        background: #773232;
+        padding: 10px;
+        text-align: center;
+      }
+      .qhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .qhead .btn {
+        min-height: 44px;
+        padding: 6px 12px;
+      }
+      .question {
+        text-align: center;
+        font-size: 1.5rem;
+        min-height: 92px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 8px;
+      }
+      .question img {
+        width: 96px;
+        max-height: 62px;
+        object-fit: contain;
+      }
+      .question p {
+        margin: 3px 0;
+        font-size: 1rem;
+      }
+      #choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        padding: 14px 4px;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 92px;
+        overflow-wrap: anywhere;
+      }
+      .choice img {
+        width: 64px;
+        max-height: 44px;
+        object-fit: contain;
+      }
+      .btn.correct {
+        background: #a8ee87;
+        opacity: 1 !important;
+        border-color: #215c21;
+      }
+      .btn.wrong {
+        background: #ffb1ad;
+        opacity: 1 !important;
+      }
+      #feedback {
+        min-height: 48px;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: var(--ink);
+        background: var(--panel);
+        padding: 6px;
+      }
+      #quiz.mapMode {
+        height: calc(100dvh - 84px);
+        min-height: 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #quiz.mapMode .qhead {
+        margin: 0;
+      }
+      #quiz.mapMode .question {
+        min-height: 80px;
+        font-size: 1.25rem;
+        padding: 4px;
+      }
+      #quiz.mapMode .panel {
+        margin: 0;
+        padding: 2px;
+      }
+      #mapArea {
+        flex: 1;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        background: #87c5f0;
+        border: 4px solid var(--ink);
+      }
+      .mapWrap {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        position: relative;
+      }
+      /* T10② 小さい世界地図：いま見ている範囲を赤い四角で示す。タップでそこへ移動 */
+      #miniMap {
+        position: absolute;
+        left: 6px;
+        bottom: 6px;
+        width: min(32%, 190px);
+        height: auto;
+        aspect-ratio: 360 / 170;
+        background: #bfe3fb;
+        border: 3px solid var(--ink);
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+      }
+      #miniMap .land {
+        fill: #a9c97a;
+        stroke: none;
+        pointer-events: none;
+      }
+      #miniMap .miniFrame {
+        fill: rgba(255, 60, 60, 0.18);
+        stroke: #e01b1b;
+        stroke-width: 2.2;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #87c5f0;
+      }
+      #mapControls {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        padding: 5px;
+        flex-wrap: wrap;
+      }
+      #mapControls .btn {
+        padding: 4px 12px;
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 1rem;
+        box-shadow: none;
+      }
+      #worldMap.moving {
+        shape-rendering: optimizeSpeed;
+      }
+      #worldMap.moving .mapPins {
+        display: none;
+      }
+      .land {
+        fill: #91b965;
+        stroke: #244b34;
+        stroke-width: 0.65;
+        vector-effect: non-scaling-stroke;
+        cursor: pointer;
+      }
+      .land,
+      .land:focus-visible {
+        outline: none;
+      }
+      .land:focus-visible {
+        stroke: #2267e5;
+        stroke-width: 3;
+      }
+      @media (hover: hover) {
+        .land:hover {
+          fill: #72a9ac;
+        }
+      }
+      .land.correct {
+        fill: #ffdb38;
+        stroke: #9c3e00;
+        stroke-width: 2;
+        animation: shine 0.7s infinite alternate;
+      }
+      .land.wrong {
+        fill: #e05d5d;
+      }
+      @keyframes shine {
+        to {
+          fill: #fff1a0;
+        }
+      }
+      #collectionGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 12px;
+      }
+      .stamp {
+        position: relative;
+        font-size: 0.9rem;
+        min-height: 112px;
+        padding: 10px 5px;
+      }
+      .stamp img {
+        display: block;
+        width: 72px;
+        height: 46px;
+        object-fit: contain;
+        margin: 0 auto 6px;
+      }
+      .stamp.locked img {
+        filter: grayscale(1);
+        opacity: 0.3;
+      }
+      .stamp .mark {
+        position: absolute;
+        right: 2px;
+        top: 0;
+        font-size: 1.3rem;
+      }
+      .stamp ruby {
+        font-size: 0.85rem;
+      }
+      dialog {
+        width: min(660px, 95vw);
+        max-height: 94dvh;
+        overflow: auto;
+        background: var(--panel);
+        color: var(--ink);
+        border: 5px solid var(--ink);
+        padding: 14px;
+      }
+      dialog::backdrop {
+        background: #000a;
+      }
+      .cardFlag {
+        width: 110px;
+        height: 70px;
+        object-fit: contain;
+      }
+      .cardTitle {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .cardTitle h2 {
+        font-size: 1.5rem;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 8em 1fr;
+        gap: 10px;
+        margin: 16px 0;
+      }
+      dt {
+        font-weight: bold;
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      #cardMap {
+        height: 180px;
+        border: 3px solid var(--ink);
+      }
+      .pin {
+        fill: #d52424;
+        stroke: white;
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+      .result {
+        text-align: center;
+      }
+      .big {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 20px 0;
+      }
+      details {
+        margin-top: 16px;
+        font-size: 0.85rem;
+        line-height: 1.8;
+      }
+      @media (max-width: 550px) {
+        main {
+          padding: 8px;
+        }
+        .panel {
+          padding: 12px;
+        }
+        .modes {
+          gap: 10px;
+        }
+        .modes .btn {
+          font-size: 1rem;
+          padding: 8px;
+        }
+        .choice {
+          font-size: 0.95rem;
+          flex-direction: column;
+        }
+        header {
+          padding: 8px;
+        }
+        .question {
+          font-size: 1.2rem;
+        }
+        dl {
+          grid-template-columns: 6.5em 1fr;
+        }
+        #mapControls {
+          gap: 3px;
+        }
+        #mapControls .btn {
+          padding: 4px 7px;
+        }
+      }
+      .cardTitle img {
+        width: 110px;
+        height: 70px;
+        object-fit: contain;
+        flex: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+        }
+      }
+      /* タッチでhoverを残さず、キーボードは輪郭の線で示す。 */
+      .mapPin,
+      .mapPin:focus-visible {
+        outline: none;
+      }
+      .mapPin:focus-visible .pinDot {
+        stroke: #2267e5;
+        stroke-width: 3;
+      }
+      .pinHit {
+        fill: transparent;
+        pointer-events: all;
+      }
+      .pinDot {
+        fill: #d52424;
+        stroke: white;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+      .mapPin {
+        cursor: pointer;
+      }
+      .mapPin.correct .pinDot {
+        fill: #ffdb38;
+        animation: shine 0.7s infinite alternate;
+      }
+      .mapPin.wrong .pinDot {
+        fill: #e05d5d;
+      }
+      #choices.flagMode .choice img {
+        width: 120px;
+        min-width: 120px;
+        max-height: 82px;
+      }
+      #choices.flagMode .choice {
+        min-height: 110px;
+      }
+      .stampIcons {
+        margin-top: 6px;
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      .stampIcon.pending {
+        opacity: 0.22;
+        filter: grayscale(1);
+      }
+      .crown {
+        color: #704200;
+      }
+      /* T2a：既存クイズと独立した画面 */
+      #compareThemes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      #compareThemes .btn{min-height:70px}
+      #compareQuiz{height:calc(100dvh - 84px);min-height:500px;display:flex;flex-direction:column;gap:7px}
+      #comparePrompt{text-align:center;margin:0;padding:8px;font-size:1.15rem;line-height:1.5}
+      .compareMore{color:#174d9c}.compareLess{color:#a62921}
+      #compareChoices{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1;min-height:0}
+      .compareChoice{display:flex;align-items:center;justify-content:center;gap:8px;flex-direction:column;min-height:0;padding:6px}
+      .compareChoice img{width:150px;height:120px;max-height:120px;object-fit:contain;max-width:100%}
+      .compareChoice.correct{background:#b4e985;outline:4px solid #e7bd31;outline-offset:-5px}
+      .compareChoice.wrong{background:#f4b5ad}
+      .compareChoice:disabled{opacity:1;cursor:default}
+      #compareQuiz.answered #compareChoices{flex:none;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr;height:83px}
+      #compareQuiz.answered .compareChoice{font-size:.8rem;gap:2px}
+      #compareQuiz.answered .compareChoice img{width:120px;height:40px}
+      #compareGraph{background:var(--panel);color:var(--ink);border:3px solid var(--ink);padding:6px 10px;flex:1;min-height:0;display:grid;grid-template-rows:repeat(4,1fr);gap:3px}
+      .compareBarRow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;min-height:0}
+      .compareBarRow img{width:34px;height:24px;object-fit:contain}
+      .compareBarLabel{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;line-height:1.3}
+      .compareBarTrack{height:12px;background:#0001;margin:3px 0}
+      .compareBar{height:100%;background:#347dba;min-width:1px}.compareBarRow.winner .compareBar{background:#478b32}
+      .compareFormula{font-size:.72rem;line-height:1.3}
+      .compareBarDetail.hasFormula{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center}
+      @media(max-width:600px){.compareBarDetail.hasFormula{display:block}}
+      #compareActions{display:flex;align-items:center;justify-content:center;gap:10px;flex-shrink:0;min-height:48px}
+      #compareQuiz:not(.answered) #compareActions{display:none}
+      #compareSource{margin:0;text-align:center;font-size:.72rem;line-height:1.2}
+      @media(max-width:600px){#compareQuiz{height:auto;min-height:0}#compareChoices{flex:none;grid-template-rows:repeat(2,190px)}#compareQuiz.answered #compareChoices{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,90px);height:auto}#compareGraph{flex:none;grid-template-rows:repeat(4,minmax(72px,auto))}.compareBarLabel{flex-wrap:wrap;gap:2px}.compareChoice img{width:140px}#comparePrompt{font-size:1rem}}
+    
+      /* 白い国旗（キプロス・日本など）が白い背景にとけないよう、ふちどり。画像の外わく(box)ではなく国旗の絵そのものに付けるため drop-shadow を使う（2026-11-29 父の依頼・Claude） */
+      img[src*="flagcdn.com"]{filter:drop-shadow(0 0 .6px #6f6f6f) drop-shadow(0 0 .6px #6f6f6f) drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+/* T2b CSS START */
+#battleQuiz{height:calc(100dvh - 84px);min-height:500px;display:flex;flex-direction:column;gap:6px}#battleCards{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}.battleCard{background:var(--panel);color:var(--ink);border:4px solid var(--ink);padding:8px;min-width:0;display:flex;flex-direction:column;justify-content:center}.battleIdentity{display:flex;align-items:center;justify-content:center;gap:8px;min-height:85px}.battleIdentity img{width:140px;height:80px;object-fit:contain;flex-shrink:0}.battleIdentity strong{font-size:1rem;overflow-wrap:anywhere}.battleMetrics{display:grid;gap:7px}.battleMetric{min-height:48px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:5px 8px;font-size:.9rem}.battleMetric small{grid-column:1/-1;color:#815200;line-height:1}.battleMetric strong{white-space:nowrap}.battleMetric:disabled{opacity:1}.selected{background:#ffdc69!important}.battleBack{height:100%;min-height:160px;background:repeating-conic-gradient(#8d6340 0 25%,#b98954 0 50%) 0 0/44px 44px;color:white;display:flex;flex-direction:column;justify-content:center;align-items:center;text-shadow:2px 2px #000}.battleBack>span{font-size:4rem}.revealing #battleOpponent{animation:cardFlip .5s ease}#battleReview{display:grid;grid-template-columns:.9fr 1.4fr;gap:8px;background:var(--panel);color:var(--ink);padding:7px;border:3px solid var(--ink)}.battleGraph>.compareBarRow{margin:9px 0}.battleOther table{width:100%;border-collapse:collapse;font-size:.78rem}.battleOther th,.battleOther td{border:1px solid #6a7757;padding:3px;text-align:center}.battleOther th{font-weight:normal}.battleOther td{white-space:nowrap}.battleOther b,.battleGraph>b{font-size:.85rem}#battleActions{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px}#battleQuiz.answered #battleCards{flex:none;height:105px}#battleQuiz.answered .battleMetrics{display:none}#battleQuiz.answered .battleIdentity{min-height:0;height:100%}#battleQuiz.answered .battleIdentity img{height:66px;width:120px}#battleQuiz.answered #battleReview{flex:1;min-height:0}.battleSource{margin:0;text-align:center;font-size:.7rem}@keyframes cardFlip{50%{transform:rotateY(90deg)}}@media(prefers-reduced-motion:reduce){.revealing #battleOpponent{animation:none}}@media(max-width:600px){#battleQuiz{height:auto;min-height:0}#battleCards{gap:6px;flex:none}.battleCard{padding:5px}.battleIdentity{flex-direction:column;gap:2px;min-height:130px}.battleIdentity img{width:120px;height:75px}.battleIdentity strong{font-size:.85rem}.battleMetric{font-size:.8rem;grid-template-columns:1fr;gap:4px;min-height:73px;padding:5px}.battleMetric strong{white-space:normal}.battleMetric small{font-size:.7rem}#battleQuiz.answered #battleCards{height:147px}#battleQuiz.answered .battleIdentity img{width:120px;height:65px}#battleReview{grid-template-columns:1fr}.battleOther table{font-size:.73rem}.battleOther td,.battleOther th{padding:4px 2px;white-space:normal}#battleActions{flex-wrap:wrap}.battleGraph .compareBarLabel{flex-wrap:wrap}}
+.battleOther{min-width:0}.battleOther table{table-layout:fixed}.battleOther th:first-child{width:25%}.battleOther th:last-child{width:13%}.battleOther td{white-space:normal;overflow-wrap:anywhere}.battleGraph .compareBarLabel strong{min-width:0;overflow-wrap:anywhere}
+.battleGraph .compareBarLabel>span{white-space:nowrap;flex-shrink:0}#battleQuiz .qhead>.btn{white-space:nowrap;flex-shrink:0}
+/* T2b CSS END */
+/* T2c CSS START */
+#densityQuiz{height:calc(100dvh - 84px);min-height:500px;display:flex;flex-direction:column;gap:6px}
+#densityPrompt{margin:0;text-align:center;font-size:1.1rem;line-height:1.5;min-height:34px;padding:4px 8px}
+#densityWork{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#densityCards{display:flex;justify-content:center;gap:10px;flex:1;min-height:0}
+.densityCountry{flex:1;min-width:0;background:var(--panel);color:var(--ink);border:4px solid var(--ink);padding:8px;display:flex;flex-direction:column;justify-content:center}
+.densityCountry:disabled{opacity:1}.densityCountry.correct{outline:4px solid #6f9731;outline-offset:-5px}
+.densityIdentity{display:flex;align-items:center;justify-content:center;gap:10px;min-height:100px}.densityIdentity img{width:140px;height:90px;object-fit:contain;flex-shrink:0}.densityIdentity strong{overflow-wrap:anywhere}
+#densityQuiz:not(.answered):not(.cMode) .densityCountry:only-child{flex-direction:row;align-items:center;gap:16px}#densityQuiz:not(.answered):not(.cMode) .densityCountry:only-child .densityIdentity{flex:1}#densityQuiz:not(.answered):not(.cMode) .densityCountry:only-child .densityStats{flex:1}
+.densityStats{margin:6px 0}.densityStats>div:not(.compareBarTrack){display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.6}.densityStats b{overflow-wrap:anywhere}.densityStats .compareBarTrack{height:8px;margin:3px 0 9px}
+#densityChoices{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex-shrink:0}#densityChoices:empty{display:none}#densityChoices .correct{background:#b4e985;opacity:1}#densityChoices .wrong{background:#f4b5ad;opacity:1}
+#densityEntry{padding:8px;min-width:0}#densityInput{display:block;min-height:44px;text-align:center;font-size:1.8rem;color:#1d5fbf;font-weight:bold;margin-bottom:8px;overflow-wrap:anywhere}#densityPad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#densityPad .btn{min-height:44px;padding:5px;font-size:1.15rem}.densityOK{background:#9eda7d}
+#densityQuiz.cMode:not(.answered) #densityWork{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:1fr auto auto}
+#densityQuiz.cMode:not(.answered) #densityCards{grid-column:1;grid-row:1}#densityQuiz.cMode:not(.answered) #densityEntry{grid-column:2;grid-row:1/4}#densityQuiz.cMode:not(.answered) #densityHintBtn{grid-column:1}#densityQuiz.cMode:not(.answered) #densityHint{grid-column:1}
+#densityHintBtn{min-height:44px;align-self:center;font-size:.95rem;padding:5px 12px}#densityHint{background:var(--panel);color:var(--ink);border:3px solid var(--ink);padding:6px 10px;font-size:.88rem;line-height:1.5;flex-shrink:0}#densityHint s{color:#a62929}
+#densityReview{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--panel);color:var(--ink);border:3px solid var(--ink);padding:6px;flex:1;min-height:0}.densityFigure{flex:1;min-width:0;text-align:center}.densityFigure svg{width:110px;height:105px;display:block;margin:auto;background:transparent}.densityFormula{font-size:.9rem;line-height:1.6;overflow-wrap:anywhere}.densityLegend{font-size:.78rem;line-height:1.4}.densityJapan{font-size:.85rem;line-height:1.5;margin-top:4px}
+#densityQuiz.answered #densityWork{flex:none}#densityQuiz.answered #densityCards{flex:none;height:80px}#densityQuiz.answered .densityIdentity{min-height:0;height:100%;font-size:.85rem}#densityQuiz.answered .densityIdentity img{width:120px;height:54px}#densityQuiz.answered .densityStats{display:none}#densityQuiz.answered #densityChoices{grid-template-columns:repeat(4,minmax(0,1fr))}#densityQuiz.answered #densityChoices .btn{padding:4px;font-size:.85rem;opacity:1}
+#densityReview .densityKeep{display:inline-block;white-space:nowrap;overflow-wrap:normal}
+#densityActions{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;flex-shrink:0}#densityFeedback{font-size:.95rem;line-height:1.5}#densityNext{min-height:44px;padding:5px 12px;flex-shrink:0}.densitySource{margin:0;text-align:center;font-size:.72rem;line-height:1.4}
+@media(max-width:600px){#densityQuiz{height:auto;min-height:0}#densityWork{flex:none}#densityCards{gap:6px}.densityCountry{padding:5px}.densityIdentity{flex-direction:column;gap:3px;min-height:130px;font-size:.85rem}.densityIdentity img{width:120px;height:78px}.densityStats>div:not(.compareBarTrack){flex-direction:column;gap:0;text-align:center;font-size:.85rem}.densityStats b{font-size:.9rem}#densityQuiz.cMode:not(.answered) #densityWork{display:flex}#densityQuiz.cMode:not(.answered) #densityEntry{width:100%;max-width:350px;align-self:center}#densityQuiz.answered #densityCards{height:125px}#densityQuiz.answered .densityIdentity img{height:64px}#densityQuiz.answered #densityChoices{grid-template-columns:1fr 1fr}#densityReview{flex-wrap:wrap;flex:none}.densityFigure{flex:1 1 140px}.densityFigure svg{width:120px;height:115px}.densityFormula{font-size:.8rem}.densityLegend{font-size:.75rem}.densityJapan{font-size:.82rem}#densityActions{flex-wrap:wrap}#densityHint{font-size:.85rem}
+#densityQuiz:not(.answered):not(.cMode) .densityCountry:only-child{flex-direction:column;align-items:stretch}#densityQuiz.answered #densityCards{height:auto;min-height:125px}#densityQuiz.answered .densityIdentity{height:auto}
+/* T2bは390pxの表示だけ調整。スコア自体・判定・保存は変更しない。 */
+#battleQuiz .qhead{display:grid;grid-template-columns:1fr auto}#battleNumber{grid-column:1;white-space:nowrap}#battleQuiz .qhead>.btn{grid-column:2;grid-row:1}#battleScore{grid-column:1/-1;white-space:pre;font-size:1rem;line-height:1.5}.battleSource{font-size:.9rem;line-height:1.65;text-align:left}}
+/* T2c CSS END */
+/* T3 CSS START */
+#latlonQuiz{height:calc(100dvh - 84px);min-height:500px;display:flex;flex-direction:column;gap:4px}
+#latlonQuiz .qhead{margin:0;min-height:44px;gap:6px}#latlonQuiz .qhead .btn{min-height:44px;padding:5px 10px}#latlonScore{white-space:nowrap}
+#latlonPrompt{font-size:1.03rem;line-height:1.65;margin:0;text-align:center;padding:2px 6px;min-height:34px}#latlonIdentity{display:flex;align-items:center;justify-content:center;gap:10px;min-height:0}#latlonIdentity:empty{display:none}#latlonIdentity img{width:62px;height:36px;object-fit:contain}#latlonIdentity strong{font-size:1rem}
+.llMap{width:100%;height:100%;min-height:0;display:block;background:#d4edf5;border:2px solid #10231a;touch-action:manipulation}.llMap .land{fill:#d4dbb0;stroke:#6e816e;stroke-width:.25}.llMapLabel{paint-order:stroke;stroke:#fff;stroke-width:2px;stroke-linejoin:round;fill:#10231a;pointer-events:none;font-family:Meiryo,sans-serif}
+#latlonMapWrap{flex:1;min-height:140px}#latlonIntroMap{height:220px}.llIntroText{line-height:1.9;margin:6px 0}.llIntroText p{margin:4px 0}
+.llChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.llChoices:empty{display:none}.llChoices:not(.coordinates):has(>:nth-child(2):last-child){grid-template-columns:1fr 1fr}.llChoices .btn{min-height:44px;padding:4px;font-size:1rem}.llChoices.coordinates{grid-template-columns:1fr 1fr}.llChoices.coordinates .btn{line-height:1.65;font-size:.95rem}.llWord{display:inline-block;white-space:normal}.llWord ruby{white-space:nowrap}#latlonQuiz.answered .coordinates{grid-template-columns:repeat(4,minmax(0,1fr))}#latlonQuiz.answered .coordinates .btn{font-size:.8rem}.llChoices .correct{background:#b5e693;opacity:1}.llChoices .wrong{background:#f0ada6;opacity:1}
+#latlonReview{background:var(--panel);color:var(--ink);border:2px solid var(--ink);padding:3px 7px;font-size:.86rem;line-height:1.7}.llNamedPins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-size:.8rem}.llNamedPins>span{display:flex;align-items:center;gap:3px;min-width:0;overflow-wrap:anywhere}.llNamedPins img{width:25px;height:17px;object-fit:contain}
+.llActions{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px}.llActions .btn{min-height:44px;padding:5px 12px}.llSource{font-size:.69rem;line-height:1.5;margin:0;text-align:center}#latlonIntro h2{font-size:1.15rem;margin:0}#latlonIntro .panel{padding:10px}#latlonIntroClose{display:block;margin:8px auto 0}
+#latlonHeading{display:flex;align-items:center;gap:8px}#latlonPrompt{flex:1}#latlonWork{display:flex;flex:1;min-height:0;gap:8px}#latlonMapWrap{min-width:0}#latlonAside{display:flex;flex-direction:column;gap:6px;flex:none;width:220px;min-height:0}#latlonAside .llActions{flex-wrap:wrap}#latlonAside .llNamedPins{grid-template-columns:1fr 1fr}
+@media(min-width:601px){#latlonMapWrap{min-height:260px}#latlonIdentity{max-width:210px}#latlonIdentity img{width:48px;height:32px}#latlonAside .llChoices.coordinates,#latlonQuiz.answered #latlonAside .coordinates{grid-template-columns:1fr}#latlonAside .coordinates .btn,#latlonQuiz.answered #latlonAside .coordinates .btn{font-size:.9rem;min-height:44px}#latlonReview{font-size:.82rem}#latlonAside .llActions{margin-top:auto}}
+@media(max-width:600px){#latlonQuiz{height:auto;min-height:0}#latlonHeading,#latlonWork{flex-direction:column;align-items:stretch}#latlonAside{width:auto}#latlonMapWrap{flex:none;height:205px}#latlonQuiz .qhead{flex-wrap:wrap}#latlonQuiz .qhead>span{font-size:.85rem}#latlonQuiz .qhead .btn{font-size:.9rem}#latlonPrompt{font-size:1rem}.llChoices.coordinates,#latlonQuiz.answered .coordinates{grid-template-columns:1fr 1fr}.llChoices.coordinates .btn,#latlonQuiz.answered .coordinates .btn{font-size:.9rem;min-height:62px}.llNamedPins{grid-template-columns:1fr 1fr}.llSource{font-size:.75rem}#latlonIntroMap{height:210px}.llIntroText{font-size:.95rem}.llActions{flex-wrap:wrap}}
+@media(min-width:601px){#latlonQuiz[data-kind="B"] #latlonWork,#latlonQuiz[data-kind="D"] #latlonWork{flex-direction:column}#latlonQuiz[data-kind="B"] #latlonAside,#latlonQuiz[data-kind="D"] #latlonAside{width:auto}#latlonQuiz[data-kind="B"] #latlonMapWrap,#latlonQuiz[data-kind="D"] #latlonMapWrap{min-height:140px}#latlonQuiz[data-kind="B"] .llNamedPins{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* T3 CSS END */
+
+/* T25 G2 */
+header #snd{min-width:44px;min-height:44px}
+</style>
+  </head>
+  <body>
+    <header>
+      <a href="../../index.html">← しまメニュー</a
+      ><span class="total">🧱 <span id="total">0</span></span
+      ><button id="snd" aria-label="おとを きりかえる">🔊</button>
+    </header>
+    <div id="saveNotice" class="hidden" role="status">
+      きろくを ほぞんできません。この がめんを とじると きえてしまうよ。
+    </div>
+    <main>
+      <section id="home">
+        <h1>🌏 せかいデータ</h1>
+        <div class="panel blk">
+          <h2>どこを たんけんする？</h2>
+          <div id="regions" class="regions"></div>
+        </div>
+        <div class="panel blk">
+          <h2>むずかしさを えらぼう</h2>
+          <div id="levels" class="regions"></div>
+        </div>
+        <div class="panel blk">
+          <h2>あそびかたを えらぼう</h2>
+          <div class="modes">
+            <button id="flagStart" class="btn">
+              🚩 こっきクイズ<small>くにと こっきを つなごう</small>
+            </button>
+            <button id="capitalStart" class="btn">
+              🏙️ しゅとクイズ<small>くにと しゅとを つなごう</small>
+            </button>
+            <button id="mapStart" class="btn">
+              🗺️ ちずで どこ？<small>ちずの くにを タップで こたえよう</small>
+            </button>
+            <button id="compareStart" class="btn">📊 くらべっこ<small>じんこう・めんせき・GDP・みつど</small></button>
+            <button id="battleStart" class="btn">🃏 カードバトル<small>コンピュータと しょうぶ</small></button>
+            <button id="densityStart" class="btn">🏙️ ぎゅうぎゅう<small>じんこうみつど チャレンジ</small></button>
+            <button class="btn" id="latlonStart">🧭 いど・けいど<small>ちずの せんを よもう</small></button>
+          </div>
+        </div>
+        <div class="row tools">
+          <div id="missButtons" class="row"></div>
+          <button id="collectionOpen" class="btn">📚 ずかん</button>
+        </div>
+        <p id="collectionCount" style="text-align: center"></p>
+        <p id="notice" role="status" aria-live="polite"></p>
+        <p class="muted">
+          せいかいで +1🧱 と スタンプ！ 3つそろうと +3🧱！<br />
+          にがては モードごとに れんしゅう。ちいさな くには ●ピンで こたえよう。<br />
+          10もんずつ、チャレンジは えらんだ ちいきの くに ぜんぶ。<br />
+          こっきと ちずは Wi-Fiに つないで あそんでね。
+        </p>
+      </section>
+<!-- T2b HTML START -->
+<section id="battleQuiz" class="hidden"><div class="qhead"><span id="battleNumber"></span><span id="battleScore"></span><button class="btn" data-home>やめる</button></div><div id="battleCards"><div id="battleMine" class="battleCard blk"></div><div id="battleOpponent" class="battleCard blk"></div></div><div id="battleReview" class="hidden"></div><div id="battleActions" role="status" aria-live="polite"><span id="battleFeedback"></span><button id="battleNext" class="btn hidden">つぎへ →</button></div><p class="battleSource">World Bank 2023 ／ みつどは1km²あたり ／ ・これから／○かち・×まけ・△ひきわけ</p></section>
+<section id="battleResult" class="hidden"><div class="panel result blk"><h2>カードバトルの けっか</h2><div id="battleResultScore" class="big"></div><p id="battleResultDetail"></p></div><div class="row tools"><button id="battleAgain" class="btn">もういちど</button><button class="btn" data-home>ホームへ</button></div></section>
+<!-- T2b HTML END -->
+<!-- T3 HTML START -->
+<section id="latlonIntro" class="hidden"><div class="panel blk"><h2>🧭 いど・けいどって なに？</h2><div class="llIntroText"><p>いど＝<ruby>赤道<rt>せきどう</rt></ruby>から <ruby>北<rt>きた</rt></ruby>か <ruby>南<rt>みなみ</rt></ruby>へ なんど</p><p>けいど＝イギリスの グリニッジから <ruby>東<rt>ひがし</rt></ruby>か <ruby>西<rt>にし</rt></ruby>へ なんど</p></div><svg id="latlonIntroMap" class="llMap" role="img" aria-label="あかいせんは せきどう、あおいせんは けいど0ど。ほしは にほん"></svg><p class="llIntroText">★<ruby>日本<rt>にほん</rt></ruby>は やく <ruby>北緯<rt>ほくい</rt></ruby>36<ruby>度<rt>ど</rt></ruby>・<ruby>東経<rt>とうけい</rt></ruby>138<ruby>度<rt>ど</rt></ruby>。<br>いども けいども、ちずの <ruby>線<rt>せん</rt></ruby>を <ruby>数<rt>かぞ</rt></ruby>えて みよう。</p><button class="btn" id="latlonIntroClose">わかった！ つづける</button></div></section>
+<section id="latlonQuiz" class="hidden"><div class="qhead"><span id="latlonNumber"></span><span id="latlonScore"></span><button class="btn" id="latlonHelp" aria-label="いど・けいどの せつめい">？</button><button class="btn" data-home>やめる</button></div><div id="latlonHeading"><h2 class="panel blk" id="latlonPrompt"></h2><div id="latlonIdentity"></div></div><div id="latlonWork"><div id="latlonMapWrap"><svg id="latlonMap" class="llMap" aria-label="いど・けいどの ちず"></svg></div><div id="latlonAside"><div id="latlonChoices" class="llChoices"></div><div id="latlonReview" class="hidden"></div><div class="llActions" role="status" aria-live="polite"><span id="latlonFeedback"></span><button class="btn hidden" id="latlonNext">つぎへ →</button></div></div></div><p id="latlonSource" class="llSource"></p></section>
+<section id="latlonResult" class="hidden"><div class="panel result blk"><h2>いど・けいどの けっか</h2><div class="big" id="latlonResultScore"></div><p id="latlonResultDetail"></p></div><div class="row tools"><button class="btn" id="latlonAgain">もういちど</button><button class="btn" data-home>ホームへ</button></div></section>
+<!-- T3 HTML END -->
+<!-- T2c HTML START -->
+<section id="densityQuiz" class="hidden">
+  <div class="qhead"><span id="densityNumber"></span><span id="densityScore"></span><button class="btn" data-home>やめる</button></div>
+  <h2 class="panel blk" id="densityPrompt"></h2>
+  <div id="densityWork"><div id="densityCards"></div><div class="panel hidden" id="densityEntry"><span>きみの こたえ</span><output id="densityInput">□</output><div id="densityPad"></div></div><button class="btn hidden" id="densityHintBtn">💡 ヒント</button><div class="hidden" id="densityHint"></div></div>
+  <div id="densityChoices"></div><div class="hidden" id="densityReview"></div>
+  <div id="densityActions" role="status" aria-live="polite"><span id="densityFeedback"></span><button class="btn hidden" id="densityNext">つぎへ →</button></div><p class="densitySource">World Bank 2023</p>
+</section>
+<section id="densityResult" class="hidden"><div class="panel result blk"><h2>ぎゅうぎゅうの けっか</h2><div class="big" id="densityResultScore"></div><p id="densityResultDetail"></p></div><div class="row tools"><button class="btn" id="densityAgain">もういちど</button><button class="btn" data-home>ホームへ</button></div></section>
+<!-- T2c HTML END -->
+      <section id="compareHome" class="hidden">
+        <h1>📊 くらべっこクイズ</h1><div class="panel blk"><h2>テーマを えらぼう</h2><p id="compareSetting"></p><div id="compareThemes"></div></div>
+        <div class="row tools"><button class="btn" data-home>ホームへ</button></div>
+      </section>
+      <section id="compareQuiz" class="hidden">
+        <div class="qhead"><span id="compareNumber"></span><span id="compareScore"></span><button class="btn" data-home>やめる</button></div>
+        <h2 id="comparePrompt" class="panel blk"></h2><div id="compareChoices"></div>
+        <div id="compareGraph" class="hidden" aria-label="4かこくの すうじを くらべる ぼうグラフ"></div>
+        <div id="compareActions" role="status" aria-live="polite"><span id="compareFeedback"></span><button id="compareNext" class="btn hidden">つぎへ →</button></div>
+        <p id="compareSource">World Bank 2023</p>
+      </section>
+      <section id="compareResult" class="hidden">
+        <div class="panel result blk"><h2>くらべっこの けっか</h2><div id="compareResultScore" class="big"></div><p id="compareResultDetail"></p></div>
+        <div class="row tools"><button id="compareAgain" class="btn">もういちど</button><button class="btn" data-home>ホームへ</button></div>
+      </section>
+      <section id="quiz" class="hidden">
+        <div class="qhead">
+          <span id="qnum"></span><span id="score"></span
+          ><button class="btn" id="quit">やめる</button>
+        </div>
+        <div class="panel blk question" id="question"></div>
+        <div id="choices"></div>
+        <div id="mapArea" class="hidden">
+          <div class="mapWrap">
+            <svg id="worldMap" aria-label="こたえの くにを タップする ちず"></svg>
+            <svg id="miniMap" class="hidden" viewBox="-25 -85 360 170" aria-label="せかいの ちず（タップすると そこへ いどう）"></svg>
+          </div>
+          <div id="mapControls" role="group" aria-label="ちずの そうさ">
+            <button class="btn" data-map="in" aria-label="ちずを おおきく">＋</button
+            ><button class="btn" data-map="out" aria-label="ちずを ちいさく">−</button>
+            <button class="btn" data-map="left" aria-label="ひだりへ">←</button
+            ><button class="btn" data-map="up" aria-label="うえへ">↑</button
+            ><button class="btn" data-map="down" aria-label="したへ">↓</button
+            ><button class="btn" data-map="right" aria-label="みぎへ">→</button
+            ><button class="btn" data-map="reset">🔍 ひろく もどす</button>
+          </div>
+        </div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+      </section>
+      <section id="result" class="hidden">
+        <div class="panel result blk">
+          <h2>たんけんの けっか</h2>
+          <div class="big" id="resultScore"></div>
+          <p id="resultDetail"></p>
+        </div>
+        <div class="row tools">
+          <button id="again" class="btn">もういちど</button
+          ><button class="btn" data-home>ホームへ</button
+          ><button id="resultCollection" class="btn">ずかんを みる</button>
+        </div>
+      </section>
+      <section id="collection" class="hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 16px">
+          <h1>📚 くにずかん</h1>
+          <button class="btn" data-home>ホームへ</button>
+        </div>
+        <p id="stampCount"></p>
+        <p>くにを タップすると カードが ひらくよ。</p>
+        <div id="collectionGrid"></div>
+      </section>
+      <dialog id="card">
+        <button id="cardClose" class="btn" style="float: right">とじる</button>
+        <div id="cardBody"></div>
+        <svg id="cardMap" aria-label="くにの だいたいの ばしょ"></svg>
+        <p id="cardMapStatus" class="muted"></p>
+        <details>
+          <summary>
+            データの <ruby>出典<rt>しゅってん</rt></ruby>
+          </summary>
+          <div id="sources"></div>
+        </details>
+      </dialog>
+    </main>
+    <script src="countries.js"></script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        SAVE_KEY = "manabi_craft_v1";
+      const GEO_URL = "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json";
+      const REGIONS = [
+        "ぜんぶ",
+        "アジア",
+        "ヨーロッパ",
+        "アフリカ",
+        "北アメリカ",
+        "南アメリカ",
+        "オセアニア",
+      ];
+      const byIso = new Map(COUNTRIES.map((c) => [c.iso3, c]));
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const ruby = (s, k) => (k ? `<ruby>${esc(s)}<rt>${esc(k)}</rt></ruby>` : esc(s));
+      const readings = {
+        日本: "にほん",
+        中国: "ちゅうごく",
+        韓国: "かんこく",
+        南: "みなみ",
+        北: "きた",
+        東: "ひがし",
+        中央: "ちゅうおう",
+        赤道: "せきどう",
+        民主: "みんしゅ",
+        共和国: "きょうわこく",
+        諸島: "しょとう",
+      };
+      const countryName = (c) =>
+        esc(c.name).replace(/日本|中国|韓国|中央|赤道|民主|共和国|諸島|南|北|東/g, (s) =>
+          ruby(s, readings[s]),
+        );
+      const cap = (c) => ruby(c.capital, c.capitalKana);
+      // 国旗だけを問うときは、代替テキストにも国名を入れない。
+      const flag = (c, lazy = false, conceal = false) =>
+        `<img src="https://flagcdn.com/${lazy ? "w160" : "w320"}/${c.iso2}.png" alt="${conceal ? "もんだいの こっき" : esc(c.name) + "の こっき"}" ${lazy ? 'loading="lazy"' : ""} decoding="async">`;
+      const shuffle = (a) => {
+        a = a.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+      let volatileData = null;
+      // ===== 共通保存とサウンド =====
+      // 共有キーを読み込み、壊れたJSONやアクセス例外では空データを返す。
+
+      function load() {
+        if (volatileData) return structuredClone(volatileData);
+        try {
+          const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+          return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+        } catch (e) {
+          return {};
+        }
+      }
+      // 他アプリの項目を含めて保存し、保存できない場合は画面内で保持する。
+
+      function save(d) {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+          volatileData = null;
+          $("saveNotice").classList.add("hidden");
+        } catch (e) {
+          volatileData = structuredClone(d);
+          $("saveNotice").classList.remove("hidden");
+        }
+      }
+      // ===== 保存データの互換移行 =====
+      // T1の平らなにがては元の復習先である首都へ、trueスタンプも首都へ引き継ぐ。
+      // この関数は正規化だけを行う。次の通常保存で永続化し、既存項目は保持する。
+      function data() {
+        const d = load();
+        if (!Number.isFinite(d.blocks)) d.blocks = 0;
+        d.sekai ??= {};
+        d.sekai.miss ??= {};
+        for (const m of ["capital", "flag", "map"]) d.sekai.miss[m] ??= {};
+        for (const c of COUNTRIES) {
+          const old = d.sekai.miss[c.iso2];
+          if (typeof old === "number") {
+            d.sekai.miss.capital[c.iso2] = Math.max(old, d.sekai.miss.capital[c.iso2] || 0);
+            delete d.sekai.miss[c.iso2];
+          }
+        }
+        d.sekai.stamps ??= {};
+        for (const c of COUNTRIES) {
+          if (d.sekai.stamps[c.iso2] === true) d.sekai.stamps[c.iso2] = { capital: true };
+        }
+        d.sekai.best ??= {};
+        if (!["easy", "normal", "hard", "challenge"].includes(d.sekai.level))
+          d.sekai.level = "normal";
+        return d;
+      }
+
+      // 共有ブロック数をヘッダーへ反映する。
+
+      function showTotal() {
+        $("total").textContent = data().blocks;
+      }
+      let actx;
+      // サウンド設定が有効なときだけ正誤音を鳴らす。
+
+      function beep(ok) {
+        if (load().sound === false) return;
+        try {
+          actx ??= new (window.AudioContext || window.webkitAudioContext)();
+          actx.resume();
+          (ok ? [880, 1320] : [220, 160]).forEach((f, i) => {
+            const o = actx.createOscillator(),
+              g = actx.createGain(),
+              t = actx.currentTime + i * 0.09;
+            o.type = "square";
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.04, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+            o.connect(g);
+            g.connect(actx.destination);
+            o.start(t);
+            o.stop(t + 0.13);
+          });
+        } catch (e) {}
+      }
+      // 保存したサウンド設定をボタンと読み上げへ反映する。
+
+      function soundLabel() {
+        $("snd").textContent = load().sound === false ? "🔇" : "🔊";
+        $("snd").setAttribute("aria-pressed", load().sound !== false);
+      }
+      $("snd").onclick = () => {
+        const d = data();
+        d.sound = d.sound === false;
+        save(d);
+        soundLabel();
+      };
+      // ===== 難易度・モード・出題 =====
+      const LEVELS = {
+        easy: "🌱 かんたん",
+        normal: "🌍 ふつう",
+        hard: "🔥 むずかしい",
+        challenge: "🏆 チャレンジ",
+      };
+      const MODE_NAMES = { capital: "しゅと", flag: "こっき", map: "ちず" };
+      const MODE_ICONS = { capital: "🏙️", flag: "🚩", map: "🗺️" };
+      let region = "ぜんぶ",
+        level = data().sekai.level,
+        mode = "capital",
+        onlyMiss = false;
+      let qs = [],
+        qi = 0,
+        score = 0,
+        earned = 0,
+        locked = true,
+        timer = null,
+        session = 0;
+      let mapStage = "locate",
+        mapAnimating = false,
+        animationId = 0,
+        initialView = null;
+
+      // 地域と難易度は出題にだけ適用。4択は地域外からも補って必ず4つにする。
+      // 地域と難易度で出題できる国を選ぶ。
+
+      function pool() {
+        return COUNTRIES.filter(
+          (c) => (region === "ぜんぶ" || c.region === region) && (level !== "easy" || c.famous),
+        );
+      }
+      // 通常10問、チャレンジは対象国を重複なく問題にする。
+
+      function makeQuestions(miss = onlyMiss) {
+        const p = pool().filter((c) => !miss || data().sekai.miss[mode][c.iso2] > 0);
+        if (!p.length) return [];
+        let items = shuffle(p);
+        if (level !== "challenge") {
+          while (items.length < 10) items.push(...shuffle(p));
+          items = items.slice(0, 10);
+        }
+        return items.map((c, i) => ({ c, reverse: i % 2 === 1 }));
+      }
+      // 難易度の優先候補から異なる答えを4つ選ぶ。
+
+      function makeChoices(c, reverse) {
+        const key = (x) => (mode === "capital" && !reverse ? x.capital : x.iso2);
+        const seen = new Set([key(c)]);
+        const others = COUNTRIES.filter((x) => x.iso2 !== c.iso2);
+        let preferred;
+        if (level === "easy") preferred = others.filter((x) => x.famous);
+        else if (level === "normal") preferred = others;
+        else preferred = others.filter((x) => x.region === c.region);
+        const order = [...shuffle(preferred), ...shuffle(others)];
+        const wrong = [];
+        for (const x of order) {
+          if (!seen.has(key(x))) {
+            seen.add(key(x));
+            wrong.push(x);
+          }
+          if (wrong.length === 3) break;
+        }
+        return shuffle([c, ...wrong]);
+      }
+      // 指定した画面だけを表示する。
+
+      function showSection(id) {
+        ["home", "quiz", "result", "collection", "compareHome", "compareQuiz", "compareResult", "battleQuiz", "battleResult", "densityQuiz", "densityResult", "latlonIntro", "latlonQuiz", "latlonResult"].forEach((s) =>
+          $(s).classList.toggle("hidden", s !== id),
+        );
+      }
+      // 予約された次問や拡大を取り消してホームへ戻る。
+
+      function home() {
+        latlonPhase = "idle";
+        densityPhase = "idle";
+        if (typeof stopBattle === "function") stopBattle();
+        session++;
+        clearTimeout(timer);
+        cancelAnimationFrame(animationId);
+        mapAnimating = false;
+        locked = true;
+        showSection("home");
+        renderHome();
+        window.scrollTo(0, 0);
+      }
+
+      // ===== ホーム・保存済みコレクション数 =====
+      // 全196か国のスタンプ合計とコンプリート数を数える。
+
+      function stampTotals(d = data()) {
+        let complete = 0,
+          stamps = 0;
+        COUNTRIES.forEach((c) => {
+          const s = d.sekai.stamps[c.iso2] || {};
+          const count = Object.keys(MODE_NAMES).filter((m) => s[m]).length;
+          stamps += count;
+          if (count === 3) complete++;
+        });
+        return { complete, stamps };
+      }
+      // ホームとずかんで共通の集計表示を作る。
+
+      function collectionSummary(d = data()) {
+        const t = stampTotals(d);
+        return `👑 コンプリート ${t.complete}/196　スタンプ ${t.stamps}/588`;
+      }
+      // 地域・難易度・モード別にがてと集計を表示する。
+
+      function renderHome() {
+        showTotal();
+        $("regions").replaceChildren();
+        REGIONS.forEach((r) => {
+          const b = document.createElement("button");
+          b.className = "btn" + (r === region ? " sel" : "");
+          b.setAttribute("aria-pressed", r === region);
+          b.innerHTML = esc(r).replace(/北|南/g, (s) => ruby(s, readings[s]));
+          b.onclick = () => {
+            region = r;
+            $("notice").textContent = "";
+            renderHome();
+          };
+          $("regions").append(b);
+        });
+        $("levels").replaceChildren();
+        Object.entries(LEVELS).forEach(([value, label]) => {
+          const b = document.createElement("button");
+          b.className = "btn" + (level === value ? " sel" : "");
+          b.textContent = label;
+          b.setAttribute("aria-pressed", level === value);
+          b.onclick = () => {
+            level = value;
+            const d = data();
+            d.sekai.level = level;
+            save(d);
+            $("notice").textContent = "";
+            renderHome();
+          };
+          $("levels").append(b);
+        });
+        const d = data();
+        $("missButtons").replaceChildren();
+        Object.entries(MODE_NAMES).forEach(([m, label]) => {
+          const count = pool().filter((c) => d.sekai.miss[m][c.iso2] > 0).length;
+          const b = document.createElement("button");
+          b.id = "miss-" + m;
+          b.className = "btn";
+          b.textContent = `${label}の にがて（${count}）`;
+          b.disabled = count === 0;
+          b.onclick = () => start(m, true);
+          $("missButtons").append(b);
+        });
+        $("collectionCount").textContent = collectionSummary(d);
+      }
+      // 必要な地図を読み込み、選択モードの出題を開始する。
+
+      async function start(nextMode = "capital", miss = false) {
+        const ticket = ++session;
+        clearTimeout(timer);
+        cancelAnimationFrame(animationId);
+        mapAnimating = false;
+        mode = nextMode;
+        onlyMiss = miss;
+        locked = true;
+        $("notice").textContent = "";
+        if (mode === "map") {
+          setStarting(true);
+          $("notice").textContent = "ちずを よみこんでいるよ…";
+          try {
+            await loadGeo();
+          } catch (e) {
+            if (ticket === session) {
+              setStarting(false);
+              showSection("home");
+              $("notice").textContent =
+                "ちずが よみこめません。Wi-Fiを たしかめて もういちど おしてね。";
+            }
+            return;
+          }
+          if (ticket !== session) return;
+          setStarting(false);
+        }
+        qs = makeQuestions(miss);
+        if (!qs.length) {
+          $("notice").textContent = "この ちいきには いま だせる もんだいが ないよ。";
+          return;
+        }
+        qi = 0;
+        score = 0;
+        earned = 0;
+        showSection("quiz");
+        $("quiz").classList.toggle("mapMode", mode === "map");
+        $("choices").classList.toggle("hidden", mode === "map");
+        $("choices").classList.toggle("flagMode", mode === "flag");
+        $("mapArea").classList.toggle("hidden", mode !== "map");
+        window.scrollTo(0, 0);
+        if (mode === "map") {
+          drawWorld($("worldMap"), true);
+          drawMini();
+        }
+        showQuestion();
+      }
+      // 地図読み込み中の重複開始を防ぐ。
+
+      function setStarting(v) {
+        ["capitalStart", "flagStart", "mapStart", "collectionOpen"].forEach(
+          (id) => ($(id).disabled = v),
+        );
+        document
+          .querySelectorAll("#regions button, #levels button, #missButtons button")
+          .forEach((b) => (b.disabled = v));
+        if (!v) renderHome();
+      }
+      // 地図で国旗だけを見せる難易度かどうかを返す。
+
+      function mapNameHidden() {
+        return level === "hard" || level === "challenge";
+      }
+      // 次の問題を描画し、地図は輪郭を再利用して初期表示へ戻す。
+
+      function showQuestion() {
+        locked = false;
+        const q = qs[qi];
+        $("qnum").textContent = `${qi + 1} / ${qs.length} もん`;
+        $("score").textContent = `◎ ${score}`;
+        $("feedback").textContent = "";
+        if (mode === "capital") {
+          $("question").innerHTML = q.reverse
+            ? `<div><p>この しゅとは どこの くに？</p><strong>${cap(q.c)}</strong></div>`
+            : `${flag(q.c)}<div><strong>${countryName(q.c)}</strong><p>しゅとは どこ？</p></div>`;
+        } else if (mode === "flag") {
+          $("question").innerHTML = q.reverse
+            ? `${flag(q.c, false, true)}<p>どこの くにの こっき？</p>`
+            : `<div><strong>${countryName(q.c)}</strong><p>こっきは どれ？</p></div>`;
+        } else {
+          $("question").innerHTML =
+            `${flag(q.c, false, mapNameHidden())}<div>${mapNameHidden() ? "" : `<strong>${countryName(q.c)}</strong>`}<p>ちずの どこ？</p></div>`;
+        }
+        $("choices").replaceChildren();
+        if (mode === "map") {
+          // 地図の輪郭・ピンは再利用し、正誤のクラスだけを消す。
+          $("worldMap")
+            .querySelectorAll(".correct, .wrong")
+            .forEach((p) => p.classList.remove("correct", "wrong"));
+          initialView = regionViews[region].slice();
+          // 2問目からは、前の問題の拡大から なめらかに ひろく もどす。
+          resetView(qi === 0 ? 0 : 500);
+          return;
+        }
+        makeChoices(q.c, q.reverse).forEach((c) => {
+          const b = document.createElement("button");
+          b.className = "btn choice";
+          b.dataset.iso = c.iso2;
+          if (mode === "capital") b.innerHTML = q.reverse ? flag(c) + countryName(c) : cap(c);
+          else b.innerHTML = q.reverse ? countryName(c) : flag(c, false, true);
+          b.onclick = () => answer(c);
+          $("choices").append(b);
+        });
+      }
+
+      // ===== 採点・モード別にがて・3スタンプのボーナス =====
+      // 一度だけ採点し、現在モードの記録と報酬を更新する。
+
+      function answer(chosen) {
+        if (locked || mapAnimating) return;
+        locked = true;
+        const c = qs[qi].c,
+          ok = chosen.iso2 === c.iso2,
+          d = data();
+        let bonus = 0;
+        const miss = d.sekai.miss[mode];
+        if (ok) {
+          score++;
+          earned++;
+          d.blocks++;
+          const stamps = (d.sekai.stamps[c.iso2] ||= {});
+          const wasComplete = Object.keys(MODE_NAMES).every((m) => stamps[m]);
+          stamps[mode] = true;
+          if (!wasComplete && Object.keys(MODE_NAMES).every((m) => stamps[m])) {
+            bonus = 3;
+            earned += bonus;
+            d.blocks += bonus;
+          }
+          if (miss[c.iso2] > 0) {
+            miss[c.iso2]--;
+            if (miss[c.iso2] <= 0) delete miss[c.iso2];
+          }
+        } else miss[c.iso2] = (miss[c.iso2] || 0) + 1;
+        save(d);
+        showTotal();
+        beep(ok);
+        $("score").textContent = `◎ ${score}`;
+        if (mode !== "map") {
+          $("choices")
+            .querySelectorAll("button")
+            .forEach((b) => {
+              b.disabled = true;
+              b.classList.toggle("correct", b.dataset.iso === c.iso2);
+              b.classList.toggle("wrong", !ok && b.dataset.iso === chosen.iso2);
+            });
+          $("feedback").innerHTML = ok
+            ? "◎ せいかい！ +1🧱"
+            : mode === "capital"
+              ? `こたえは ${countryName(c)} の ${cap(c)} だよ。`
+              : `こたえは ${countryName(c)} の こっきだよ。`;
+        } else {
+          $("worldMap")
+            .querySelectorAll("[data-iso]")
+            .forEach((p) => {
+              p.classList.toggle("correct", p.dataset.iso === c.iso3);
+              p.classList.toggle("wrong", !ok && p.dataset.iso === chosen.iso3);
+            });
+          $("question").innerHTML = `${flag(c)}<strong>${countryName(c)}</strong>`;
+          if (!ok) {
+            $("feedback").innerHTML =
+              `${countryName(chosen)}を タップ。あと だいたい ${distance(c, chosen).toLocaleString("ja-JP")}km<br>ひかっている ${countryName(c)} が こたえだよ。`;
+            focusCountry(c);
+          } else $("feedback").innerHTML = `◎ ${countryName(c)}！ せいかい！ +1🧱`;
+        }
+        if (bonus) $("feedback").innerHTML += `<br>👑 ${countryName(c)} コンプリート！ +3🧱`;
+        const ticket = session;
+        timer = setTimeout(
+          () => {
+            if (ticket !== session) return;
+            qi++;
+            if (qi === qs.length) finish();
+            else showQuestion();
+          },
+          bonus ? 2400 : ok ? 850 : mode === "map" ? 3500 : 2400,
+        );
+      }
+      // 難易度・地域別のベストと今回の結果を保存する。
+
+      function finish() {
+        locked = true;
+        showSection("result");
+        const d = data(),
+          key = `${mode}:${region}:${level}${onlyMiss ? ":miss" : ""}`;
+        const old = d.sekai.best[key],
+          oldScore = typeof old === "number" ? old : old?.score || 0;
+        if (!old || score >= oldScore)
+          d.sekai.best[key] = level === "challenge" ? { score, total: qs.length } : score;
+        save(d);
+        $("resultScore").textContent = `${score} / ${qs.length} せいかい！`;
+        const best = d.sekai.best[key],
+          bestText = typeof best === "number" ? `${best}もん` : `${best.score}/${best.total}もん`;
+        $("resultDetail").textContent =
+          `もらった ブロック ${earned}こ。ベスト ${bestText}。${score > oldScore ? "きろく こうしん！" : ""} スタンプを ずかんで みよう！`;
+      }
+      // 国の代表点どうしの距離を10km単位に丸める。
+
+      function distance(a, b) {
+        const rad = (x) => (x * Math.PI) / 180;
+        const h =
+          Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+          Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+        return Math.round((6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h)))) / 10) * 10;
+      }
+
+      // ===== 地図の取得と一度だけの描画 =====
+      let geoFeatures = [],
+        geoByIso = new Map(),
+        geoPromise = null;
+      // 「ぜんぶ」は日本の地図帳と同じ太平洋中心。西経25°（大西洋）で切り、中心は東経155°。
+      const WORLD_VIEW = [-25, -85, 360, 170];
+      let view = WORLD_VIEW.slice();
+      const regionViews = {
+        ぜんぶ: WORLD_VIEW,
+        アジア: [25, -65, 155, 85],
+        ヨーロッパ: [-25, -75, 80, 50],
+        アフリカ: [-22, -40, 80, 80],
+        北アメリカ: [-170, -80, 125, 80],
+        南アメリカ: [-85, -15, 60, 75],
+        オセアニア: [110, -20, 135, 80],
+      };
+      // 同じ取得処理を共有し、失敗後は再取得できるようにする。
+
+      function loadGeo() {
+        if (geoFeatures.length) return Promise.resolve();
+        if (geoPromise) return geoPromise;
+        geoPromise = (async () => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 20000);
+          try {
+            const r = await fetch(GEO_URL, { signal: controller.signal });
+            if (!r.ok) throw Error(r.status);
+            const j = await r.json();
+            if (!Array.isArray(j.features) || !j.features.length) throw Error("map");
+            geoFeatures = j.features.filter((f) => f.geometry && f.id !== "ATA");
+            geoFeatures.forEach((f) => {
+              f.mapIso = f.id === "CS-KM" ? "XKX" : f.id;
+              geoByIso.set(f.mapIso, f);
+            });
+          } finally {
+            clearTimeout(timeout);
+          }
+        })().catch((e) => {
+          geoPromise = null;
+          throw e;
+        });
+        return geoPromise;
+      }
+      // 輪郭の座標は一度だけ計算し、カードと問題画面で共有する。
+      const pathCache = new Map();
+      // SVGごとに一度だけ輪郭と操作用ピンを作る。
+
+      function drawWorld(svg, interactive = false) {
+        if (svg.dataset.drawn) return;
+        svg.dataset.drawn = "true";
+        const clipId = svg.id + "Clip",
+          defs = svgEl("defs", {}),
+          clip = svgEl("clipPath", { id: clipId });
+        clip.append(
+          svgEl("rect", { x: -180, y: -90, width: 360, height: 180, "data-frame": "true" }),
+        );
+        defs.append(clip);
+        svg.append(defs);
+        const layer = svgEl("g", { "clip-path": `url(#${clipId})` });
+        svg.append(layer);
+        for (const shift of [-360, 0, 360]) {
+          const group = svgEl("g", { transform: `translate(${shift} 0)` });
+          for (const f of geoFeatures) {
+            if (!pathCache.has(f.geometry)) pathCache.set(f.geometry, geometryPath(f.geometry));
+            const p = svgEl("path", {
+              d: pathCache.get(f.geometry),
+              class: "land",
+              "fill-rule": "evenodd",
+              "data-iso": f.mapIso,
+            });
+            if (interactive) {
+              p.setAttribute("tabindex", 0);
+              p.setAttribute("role", "button");
+              // 難しい問題の答えを読み上げラベルから漏らさない。
+              p.setAttribute("aria-label", "この くにを えらぶ");
+            }
+            group.append(p);
+          }
+          layer.append(group);
+        }
+        if (!interactive) return;
+        // 輪郭がない国と、輪郭があっても極小の国をピンで補助する。
+        // マルタは配信地図に存在するが小さいため、同じ44pxの操作を使う。
+        const pins = svgEl("g", { class: "mapPins hidden" });
+        for (const shift of [-360, 0, 360]) {
+          for (const c of COUNTRIES.filter(
+            (c) => !geoByIso.has(c.iso3) || (c.area !== null && c.area < 1000),
+          )) {
+            const g = svgEl("g", {
+              class: "mapPin",
+              "data-iso": c.iso3,
+              transform: `translate(${c.lon + shift} ${-c.lat})`,
+              tabindex: 0,
+              role: "button",
+              "aria-label": "ちいさな くにを えらぶ",
+            });
+            g.append(svgEl("circle", { class: "pinHit", r: 1 }));
+            g.append(svgEl("circle", { class: "pinDot", r: 0.2 }));
+            pins.append(g);
+          }
+        }
+        svg.append(pins);
+        svg.addEventListener("click", (e) => {
+          const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+            svg.getScreenCTM().inverse(),
+          );
+          const iso = e.target.closest("[data-iso]")?.dataset.iso;
+          mapTap(point.x, point.y, byIso.get(iso));
+        });
+        svg.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          const iso = e.target.closest("[data-iso]")?.dataset.iso,
+            c = byIso.get(iso);
+          if (!c) return;
+          e.preventDefault();
+          let x = c.lon;
+          while (x < view[0]) x += 360;
+          while (x > view[0] + view[2]) x -= 360;
+          mapTap(x, -c.lat, c);
+        });
+      }
+
+      // ===== 表示範囲・2回タップ・ピンの画面上サイズ =====
+      // SVGの実比率に合わせて範囲を広げ、clipの外に海だけの帯ができないようにする。
+      // 中心を保って範囲をSVGの実際の縦横比へ合わせる。
+
+      function fitView(v) {
+        let [x, y, w, h] = v;
+        const ratio = $("worldMap").clientWidth / $("worldMap").clientHeight || 2;
+        const cx = x + w / 2,
+          cy = y + h / 2;
+        if (w / h < ratio) w = h * ratio;
+        else h = w / ratio;
+        const scale = Math.min(1, 360 / w, 180 / h);
+        w = Math.max(4, w * scale);
+        h = w / ratio;
+        x = cx - w / 2;
+        y = cy - h / 2;
+        x = ((((x + 180) % 360) + 360) % 360) - 180;
+        y = Math.max(-90, Math.min(90 - h, y));
+        return [x, y, w, h];
+      }
+      // 地図の範囲とクリップ・ピン表示を同時に更新する。
+
+      function setView(v, moving = false) {
+        view = moving ? v : fitView(v);
+        $("worldMap").classList.toggle("moving", moving);
+        const [x, y, width, height] = view;
+        $("worldMap").setAttribute("viewBox", view.join(" "));
+        const frame = $("worldMap").querySelector("[data-frame]");
+        if (frame)
+          Object.entries({ x, y, width, height }).forEach(([k, v]) => frame.setAttribute(k, v));
+        if (!moving) syncPins();
+        syncMini();
+      }
+      // ===== T10② 小さい世界地図 =====
+      // 輪郭は大きい地図と同じ（pathCache を共有）。最初の1回だけ描く。
+      function drawMini() {
+        const mini = $("miniMap");
+        if (mini.dataset.drawn) return;
+        drawWorld(mini, false);
+        const frame = mini.querySelector("[data-frame]");
+        WORLD_VIEW.forEach((v, i) => frame.setAttribute(["x", "y", "width", "height"][i], v));
+        // 日付変更線をまたぐ表示は 四角を2つに分けて描く
+        for (let i = 0; i < 2; i++) mini.append(svgEl("rect", { class: "miniFrame", "data-mini": i }));
+        mini.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (locked || mapAnimating) return;
+          const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(mini.getScreenCTM().inverse());
+          // いまの大きさのまま、タップした場所を中心にする
+          const [, , w, h] = view;
+          animateView([pt.x - w / 2, pt.y - h / 2, w, h], 450);
+        });
+      }
+      // 拡大しているときだけ表示し、いまの範囲を赤い四角で示す。
+      function syncMini() {
+        const mini = $("miniMap");
+        if (!mini.dataset.drawn) return;
+        const [x, y, w, h] = view;
+        mini.classList.toggle("hidden", w > 150);
+        const left = WORLD_VIEW[0],
+          nx = ((((x - left) % 360) + 360) % 360) + left;   // 小さい地図の はんい（西経25°〜）に そろえる
+        const rects = mini.querySelectorAll(".miniFrame");
+        const put = (r, rx) => {
+          r.setAttribute("x", rx);
+          r.setAttribute("y", y);
+          r.setAttribute("width", w);
+          r.setAttribute("height", h);
+        };
+        put(rects[0], nx);
+        if (nx + w > left + 360) {
+          rects[1].classList.remove("hidden");
+          put(rects[1], nx - 360);
+        } else rects[1].classList.add("hidden");
+      }
+      // ピンを拡大時だけ表示し、透明な当たり判定を44pxに保つ。
+
+      function syncPins() {
+        const svg = $("worldMap"),
+          pins = svg.querySelector(".mapPins");
+        if (!pins) return;
+        pins.classList.toggle("hidden", view[2] > 60);
+        const scale = Math.abs(svg.getScreenCTM()?.a || 1);
+        pins.querySelectorAll(".pinHit").forEach((p) => p.setAttribute("r", 22 / scale));
+        pins.querySelectorAll(".pinDot").forEach((p) => p.setAttribute("r", 5 / scale));
+      }
+      // その問題の最初の範囲とタップ段階へ戻す。
+
+      function resetView(duration = 500) {
+        cancelAnimationFrame(animationId);
+        mapAnimating = false;
+        const target = fitView(initialView || regionViews[region]);
+        mapStage = target[2] <= 40 ? "answer" : "locate";
+        animateView(target, duration);
+      }
+      // 現在のタップ段階を子ども向けに案内する。
+
+      function updateMapGuide() {
+        if (locked) return;
+        $("feedback").textContent =
+          mapStage === "locate" && view[2] > 30
+            ? "だいたいの ばしょを タップして おおきくしよう（うみでも OK）"
+          : "こんどは くにの かたちか ●ピンを タップして こたえよう。";
+      }
+      // なめらかに表示範囲を動かす（タップ後の拡大は約0.6秒）。
+      // 拡大率は対数で補間して一定の速さで変え、中心は画面上で一定の速さに見えるよう拡大と連動させる。
+
+      function animateView(target, duration = 600, surface = null) {
+        if (surface) return animateLatlonView(surface, target, duration);
+        cancelAnimationFrame(animationId);
+        const from = view.slice(),
+          to = fitView(target),
+          began = performance.now();
+        // 日付変更線では短い方向へ動かす。
+        while (to[0] - from[0] > 180) to[0] -= 360;
+        while (to[0] - from[0] < -180) to[0] += 360;
+        const [fx, fy, fw, fh] = from,
+          [tx, ty, tw, th] = to,
+          fcx = fx + fw / 2,
+          fcy = fy + fh / 2,
+          tcx = tx + tw / 2,
+          tcy = ty + th / 2,
+          zooming = Math.abs(fw - tw) > 0.01;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) duration = 0;
+        mapAnimating = true;
+        function step(now) {
+          const t = duration ? Math.min(1, (now - began) / duration) : 1;
+          // ゆっくり始まり、ゆっくり止まる
+          const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+          const w = fw * (tw / fw) ** e,
+            h = fh * (th / fh) ** e,
+            k = zooming ? (fw - w) / (fw - tw) : e,
+            cx = fcx + (tcx - fcx) * k,
+            cy = fcy + (tcy - fcy) * k;
+          if (t < 1) {
+            setView([cx - w / 2, cy - h / 2, w, h], true);
+            animationId = requestAnimationFrame(step);
+          } else {
+            setView(to);
+            mapAnimating = false;
+            updateMapGuide();
+          }
+        }
+        animationId = requestAnimationFrame(step);
+      }
+      // 広い地図では拡大し、次のタップでは国を採点する。
+
+      function mapTap(x, y, c) {
+        if (locked || mapAnimating) return;
+        if ((mapStage === "locate" && view[2] > 30) || (!c && view[2] > 12)) {
+          mapStage = "answer";
+          const w = Math.min(30, view[2]),
+            h = (w * view[3]) / view[2];
+          animateView([x - w / 2, y - h / 2, w, h]);
+          return;
+        }
+        if (c) answer(c);
+        else $("feedback").textContent = "くにの かたちか ●ピンを タップしてね。";
+      }
+      // 誤答後に正解の国と小国ピンが見える範囲へ寄せる。
+
+      function focusCountry(c) {
+        const w = Math.min(view[2], 35),
+          h = (w * view[3]) / view[2];
+        animateView([c.lon - w / 2, -c.lat - h / 2, w, h], 600);
+      }
+      // ボタン移動はドラッグ不要。広く戻すたび、その問の最初の2回タップへ戻る。
+      document.querySelectorAll("[data-map]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            cancelAnimationFrame(animationId);
+            mapAnimating = false;
+            const [x, y, w, h] = view;
+            let target;
+            switch (b.dataset.map) {
+              case "in":
+                target = [x + w * 0.15, y + h * 0.15, w * 0.7, h * 0.7];
+                break;
+              case "out":
+                target = [x - w * 0.22, y - h * 0.22, w / 0.7, h / 0.7];
+                break;
+              case "left":
+                target = [x - w * 0.25, y, w, h];
+                break;
+              case "right":
+                target = [x + w * 0.25, y, w, h];
+                break;
+              case "up":
+                target = [x, y - h * 0.25, w, h];
+                break;
+              case "down":
+                target = [x, y + h * 0.25, w, h];
+                break;
+              default:
+                resetView();
+                return;
+            }
+            target = fitView(target);
+            if (target[2] <= 40) mapStage = "answer";
+            animateView(target, 300);
+          }),
+      );
+      // 回転・ウィンドウ変更後も、ピンの44pxと表示比率を維持する。
+      new ResizeObserver(() => {
+        if (!$("quiz").classList.contains("hidden") && mode === "map") setView(view);
+      }).observe($("worldMap"));
+
+      // 日付変更線をまたぐ輪郭をほどく座標変換。
+      // 日付変更線をまたぐ座標を連続させてSVGの輪郭へ変換する。
+
+      function geometryPath(g) {
+        const polys =
+          g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+        return polys
+          .map((poly) => {
+            let anchor;
+            return poly
+              .map((ring) => {
+                let prev;
+                let points = ring.map(([lon, lat]) => {
+                  let x = lon;
+                  if (prev !== undefined) {
+                    while (x - prev > 180) x -= 360;
+                    while (x - prev < -180) x += 360;
+                  }
+                  prev = x;
+                  return [x, -lat];
+                });
+                if (!points.length) return "";
+                const center = points.reduce((n, p) => n + p[0], 0) / points.length;
+                if (anchor === undefined) anchor = center;
+                const shift = Math.round((anchor - center) / 360) * 360;
+                return (
+                  "M" +
+                  points.map((p) => (p[0] + shift).toFixed(3) + "," + p[1].toFixed(3)).join("L") +
+                  "Z"
+                );
+              })
+              .join("");
+          })
+          .join("");
+      }
+      // SVG名前空間で要素と属性を作る。
+
+      function svgEl(tag, attrs) {
+        const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+        return e;
+      }
+
+      // 数字は有効な値だけ丸める。小国を0と表示せず、小数も残す。
+      // 大きい数をおく・まん・千にまとめて表示する。
+
+      function numberWords(n) {
+        if (n === null || !Number.isFinite(n)) return "データなし";
+        if (n < 1000) return n.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
+        const unit = n >= 1e12 ? 1e8 : n >= 1e8 ? 1e4 : n >= 1e4 ? 100 : 1;
+        let rest = Math.round(n / unit) * unit,
+          out = "";
+        for (const [v, label] of [
+          [1e12, "ちょう"],
+          [1e8, "おく"],
+          [1e4, "まん"],
+          [1000, "千"],
+        ]) {
+          const k = Math.floor(rest / v);
+          if (k) {
+            out += k + label;
+            rest -= k * v;
+          }
+        }
+        return out + (rest || "");
+      }
+      // 欠測を明示し、千のふりがなを一度だけ付ける。
+
+      function quantity(n, unit) {
+        return n === null
+          ? "データなし"
+          : numberWords(n).replace(/千/g, ruby("千", "せん")) + " " + unit;
+      }
+      // ===== 国ずかん：3モードのスタンプ =====
+      // 各国の3種類のスタンプをずかんへ表示する。
+
+      function collection() {
+        session++;
+        clearTimeout(timer);
+        cancelAnimationFrame(animationId);
+        mapAnimating = false;
+        locked = true;
+        showSection("collection");
+        const d = data();
+        $("stampCount").textContent = collectionSummary(d);
+        $("collectionGrid").replaceChildren();
+        COUNTRIES.forEach((c) => {
+          const stamps = d.sekai.stamps[c.iso2] || {};
+          const got = Object.keys(MODE_NAMES).some((m) => stamps[m]);
+          const complete = Object.keys(MODE_NAMES).every((m) => stamps[m]);
+          const b = document.createElement("button");
+          b.className = "btn stamp" + (got ? "" : " locked");
+          b.dataset.iso = c.iso2;
+          const icons = Object.keys(MODE_NAMES)
+            .map(
+              (m) =>
+                `<span class="stampIcon${stamps[m] ? "" : " pending"}" aria-label="${MODE_NAMES[m]} ${stamps[m] ? "あり" : "まだ"}">${MODE_ICONS[m]}</span>`,
+            )
+            .join("");
+          b.innerHTML =
+            flag(c, true) +
+            countryName(c) +
+            `<div class="stampIcons">${icons}</div>` +
+            (complete ? '<small class="crown">👑 コンプリート</small>' : "");
+          b.onclick = () => openCard(c);
+          $("collectionGrid").append(b);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      let cardTicket = 0;
+      // ===== 国カードと非同期の地図表示 =====
+      // 国の数字と補足を表示し、地図の非同期表示を安全に更新する。
+
+      async function openCard(c) {
+        const ticket = ++cardTicket;
+        const density =
+          c.population === null || c.area === null
+            ? "データなし"
+            : "1km² あたり " +
+              (c.population / c.area).toLocaleString("ja-JP", {
+                maximumFractionDigits: c.population / c.area < 10 ? 1 : 0,
+              }) +
+              " " +
+              ruby("人", "にん");
+        $("cardBody").innerHTML = `
+  <div class="cardTitle">${flag(c)}<h2>${countryName(c)}</h2></div>
+  <dl>
+    <dt>しゅと</dt><dd>${cap(c)}</dd>
+    <dt><ruby>人口<rt>じんこう</rt></ruby></dt>
+    <dd>${quantity(c.population, "人").replace(/人/g, ruby("人", "にん"))}</dd>
+    <dt><ruby>面積<rt>めんせき</rt></ruby></dt><dd>${quantity(c.area, "km²")}${c.iso3 === "CAN" ? '<small class="muted" data-area-note style="display:block">めんせきは カナダせいふの しりょう</small>' : ""}</dd>
+    <dt><ruby>人口密度<rt>じんこうみつど</rt></ruby></dt><dd>${density}</dd>
+    <dt>GDP</dt><dd>${quantity(c.gdp, "ドル")}</dd>
+  </dl>
+  ${c.capitalNote ? '<p class="muted">' + esc(c.capitalNote) + "</p>" : ""}
+  <p class="muted">すうじは 2023ねんの データを まるめています。<br>
+    GDPは くにで 1ねんかんに うみだした ものや サービスの ねうちだよ。</p>
+`;
+        $("cardMap")
+          .querySelectorAll(".land")
+          .forEach((p) => p.classList.remove("correct"));
+        $("cardMap")
+          .querySelectorAll(".pin")
+          .forEach((p) => p.remove());
+        $("cardMapStatus").textContent = "ちずを よみこみちゅう…";
+        $("sources").textContent = Object.entries(COUNTRIES_SOURCE)
+          .filter(([k, v]) => typeof v === "string")
+          .map(([k, v]) => k + ": " + v)
+          .join(" / ");
+        if (!$("card").open) $("card").showModal();
+        try {
+          await loadGeo();
+          if (ticket !== cardTicket || !$("card").open) return;
+          const svg = $("cardMap");
+          drawWorld(svg);
+          svg.setAttribute("viewBox", "-180 -90 360 180");
+          svg.querySelectorAll(".land").forEach((p) => {
+            if (p.dataset.iso === c.iso3) p.classList.add("correct");
+          });
+          svg.append(svgEl("circle", { cx: c.lon, cy: -c.lat, r: 3, class: "pin" }));
+          $("cardMapStatus").textContent = "あかい しるしが くにの だいたいの ばしょだよ。";
+        } catch (e) {
+          if (ticket === cardTicket)
+            $("cardMapStatus").textContent =
+              `ちずが よみこめません。Wi-Fiを たしかめて カードを ひらきなおしてね。（ばしょ ${c.lat}°, ${c.lon}°）`;
+        }
+      }
+      $("cardClose").onclick = () => $("card").close();
+      $("card").addEventListener("close", () => cardTicket++);
+      $("capitalStart").onclick = () => start("capital");
+      $("mapStart").onclick = () => start("map");
+      $("flagStart").onclick = () => start("flag");
+      $("collectionOpen").onclick = collection;
+      $("resultCollection").onclick = collection;
+      $("quit").onclick = home;
+      $("again").onclick = () => start(mode, onlyMiss);
+      document.querySelectorAll("[data-home]").forEach((b) => (b.onclick = home));
+// ===== T2a くらべっこ：生成（DOM非依存） =====
+const COMPARE_METRICS = ['population','area','gdp','density'];
+const COMPARE_THEMES = {population:'👥 人口',area:'📐 面積',gdp:'💰 GDP',density:'🏙️ 人口密度',mix:'🎲 ミックス'};
+const compareCache = new Map();
+// 最大3有効数字。小さい値の通常表示は整数（10未満は小数1桁）にする。
+function shortQuantity(n,unit='',extra=0){
+  if(n===null||!Number.isFinite(n))return 'データなし';
+  if(n===0)return '0 '+unit;
+  let step=10**(Math.floor(Math.log10(Math.abs(n)))-2-extra);
+  step=Math.max(step,n<1000?(extra?10**(-extra):n<10?.1:1):1);
+  let rest=Number((Math.round(n/step)*step).toPrecision(14)),out='';
+  for(const [v,label] of [[1e12,'ちょう'],[1e8,'おく'],[1e4,'まん'],[1e3,'<ruby>千<rt>せん</rt></ruby>']]){const k=Math.floor(rest/v);if(k){out+=k+label;rest=Number((rest-k*v).toPrecision(14));}}
+  return out+(rest?rest.toLocaleString('ja-JP',{maximumFractionDigits:12,useGrouping:false}):'')+' '+unit;
+}
+function shortQuantities(values,unit=''){
+  let labels=values.map(v=>shortQuantity(v,unit));
+  const collision=i=>values.some((v,j)=>i!==j&&v!==values[i]&&labels[j]===labels[i]);
+  let ids=values.map((_,i)=>i).filter(collision);
+  if(ids.length){for(const i of ids)labels[i]=shortQuantity(values[i],unit,1);ids=values.map((_,i)=>i).filter(collision);}
+  if(ids.length){for(const i of ids)labels[i]=quantity(values[i],unit);ids=values.map((_,i)=>i).filter(collision);}
+  // 従来表記でも同じになる僅差は、区別できる最小限の追加桁にとどめる。
+  for(let extra=2;extra<=8&&ids.length;extra++){for(const i of ids)labels[i]=shortQuantity(values[i],unit,extra);ids=values.map((_,i)=>i).filter(collision);}
+  for(const i of ids)labels[i]=values[i].toLocaleString('ja-JP',{maximumFractionDigits:20,useGrouping:false})+' '+unit;
+  return labels;
+}
+function compareValue(c,metric) {
+  if(metric==='density') return c.population!==null && c.area!==null && c.area>0 ? c.population/c.area : null;
+  return Number.isFinite(c[metric]) && c[metric]>0 ? c[metric] : null;
+}
+function compareShuffle(items,rng=Math.random) {
+  const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
+}
+function compareBounds(difficulty,relaxed=false) {
+  if(difficulty==='easy')return [relaxed?1.3:2,Infinity];
+  if(difficulty==='normal')return [relaxed?1.1:1.3,Infinity];
+  return relaxed?[1.05,2]:[1.1,1.5];
+}
+// 値が同じ国は一つの群にする。第二位の先に必ず異なる値の国を二つ確保。
+function comparePlans(metric,difficulty,scope,small,relaxed) {
+  const key=[metric,difficulty,scope,small,relaxed].join(':');
+  if(compareCache.has(key))return compareCache.get(key);
+  const bucket=new Map();
+  for(const c of COUNTRIES){
+    if(scope!=='ぜんぶ'&&c.region!==scope || difficulty==='easy'&&!c.famous)continue;
+    const v=compareValue(c,metric);if(v===null)continue;
+    if(!bucket.has(v))bucket.set(v,[]);bucket.get(v).push(c);
+  }
+  const groups=[...bucket].sort((a,b)=>a[0]-b[0]).map(([value,countries])=>({value,countries}));
+  const [lo,hi]=compareBounds(difficulty,relaxed),plans=[];
+  groups.forEach((g,i)=>{
+    const seconds=[];
+    for(let j=small?i+1:2;j<(small?groups.length-2:i);j++){
+      const ratio=small?groups[j].value/g.value:g.value/groups[j].value;
+      if(ratio>=lo-1e-12&&ratio<=hi+1e-12)seconds.push(j);
+    }
+    if(seconds.length)plans.push({i,seconds});
+  });
+  const result={groups,plans};compareCache.set(key,result);return result;
+}
+function generateCompareQuestion(metric,difficulty,selectedRegion,small,used=new Set(),rng=Math.random) {
+  const hard=['hard','challenge'].includes(difficulty);
+  const regionalScopes=()=>compareShuffle([...new Set(COUNTRIES.map(c=>c.region))],rng);
+  const searches=[];
+  // まず選択地域で条件を満たす問題、次に差を一段緩める。
+  for(const relaxed of [false,true]){
+    if(selectedRegion==='ぜんぶ'&&hard)regionalScopes().forEach(scope=>searches.push({scope,relaxed}));
+    searches.push({scope:selectedRegion,relaxed});
+  }
+  // 国数や答えの重複で足りない場合は、全地域から補う。easyのfamous条件は維持。
+  if(selectedRegion!=='ぜんぶ')for(const relaxed of [false,true]){
+    if(hard)regionalScopes().forEach(scope=>searches.push({scope,relaxed}));
+    searches.push({scope:'ぜんぶ',relaxed});
+  }
+  for(const {scope,relaxed} of searches){
+    const {groups,plans}=comparePlans(metric,difficulty,scope,small,relaxed);
+    const possible=plans.filter(p=>groups[p.i].countries.some(c=>!used.has(c.iso2)));
+    if(!possible.length)continue;
+    const plan=possible[Math.floor(rng()*possible.length)];
+    const eligible=groups[plan.i].countries.filter(c=>!used.has(c.iso2));
+    const c=eligible[Math.floor(rng()*eligible.length)];
+    const j=plan.seconds[Math.floor(rng()*plan.seconds.length)];
+    const rest=compareShuffle(groups.map((_,k)=>k).filter(k=>small?k>j:k<j),rng).slice(0,2);
+    const options=[c,...[j,...rest].map(k=>{const a=groups[k].countries;return a[Math.floor(rng()*a.length)];})];
+    const ratio=small?groups[j].value/groups[plan.i].value:groups[plan.i].value/groups[j].value;
+    return {metric,small,c,options:compareShuffle(options,rng),ratio,relaxed,expanded:selectedRegion!=='ぜんぶ'&&options.some(x=>x.region!==selectedRegion)};
+  }
+  throw Error('くらべっこの もんだいを つくれませんでした。');
+}
+function makeCompareRound(theme,selectedRegion,difficulty,rng=Math.random) {
+  const total=difficulty==='challenge'?20:10,used=new Set(),questions=[];
+  const small=compareShuffle(Array.from({length:total},(_,i)=>i<total*.3),rng);
+  const metrics=theme==='mix'?Array.from({length:Math.ceil(total/4)},()=>compareShuffle(COMPARE_METRICS,rng)).flat():Array(total).fill(theme);
+  for(let i=0;i<total;i++){
+    const q=generateCompareQuestion(metrics[i],difficulty,selectedRegion,small[i],used,rng);
+    used.add(q.c.iso2);questions.push(q);
+  }
+  return questions;
+}
+// ===== T2a くらべっこ：画面と保存 =====
+const compareMetricHTML={population:ruby('人口','じんこう'),area:ruby('面積','めんせき'),gdp:'GDP（くにの もうけ）',density:ruby('人口密度','じんこうみつど')};
+let compareQs=[],compareIndex=0,compareScore=0,compareEarned=0,comparePhase='idle',compareTheme='mix',compareRegion='ぜんぶ',compareLevel='normal';
+function openCompareThemes(){
+  home();comparePhase='idle';showSection('compareHome');
+  $('compareSetting').textContent=`${region} ／ ${LEVELS[level]} ／ ${level==='challenge'?20:10}もん`;
+  $('compareThemes').innerHTML='';
+  for(const [key,label] of Object.entries(COMPARE_THEMES)){
+    const b=document.createElement('button');b.className='btn';b.dataset.theme=key;
+    b.innerHTML=label.replace(/人口密度|人口|面積/g,s=>compareMetricHTML[{'人口':'population','面積':'area','人口密度':'density'}[s]]);
+    b.onclick=()=>startCompare(key);$('compareThemes').append(b);
+  }
+  window.scrollTo(0,0);
+}
+function startCompare(theme=compareTheme){
+  compareTheme=theme;compareRegion=region;compareLevel=level;
+  compareQs=makeCompareRound(theme,compareRegion,compareLevel);compareIndex=0;compareScore=0;compareEarned=0;
+  showSection('compareQuiz');showCompareQuestion();window.scrollTo(0,0);
+}
+function comparePrompt(q){
+  const words={population:[ruby('多','おお')+'い',ruby('少','すく')+'ない'],area:[ruby('広','ひろ')+'い','せまい'],gdp:[ruby('大','おお')+'きい',ruby('小','ちい')+'さい'],density:[ruby('高','たか')+'い（ぎゅうぎゅう）',ruby('低','ひく')+'い（すかすか）']};
+  return `この なかで いちばん ${compareMetricHTML[q.metric]}が <strong class="${q.small?'compareLess':'compareMore'}">${words[q.metric][q.small?1:0]}</strong> くには？`;
+}
+function showCompareQuestion(){
+  comparePhase='answer';const q=compareQs[compareIndex],conceal=['hard','challenge'].includes(compareLevel);
+  $('compareQuiz').classList.remove('answered');$('compareNumber').textContent=`もんだい ${compareIndex+1}/${compareQs.length}`;
+  $('compareScore').textContent=`◎ ${compareScore}`;$('comparePrompt').innerHTML=comparePrompt(q);
+  $('compareGraph').classList.add('hidden');$('compareGraph').replaceChildren();$('compareNext').classList.add('hidden');$('compareFeedback').textContent='';
+  $('compareChoices').replaceChildren();q.options.forEach((c,i)=>{
+    const b=document.createElement('button');b.className='btn compareChoice';b.dataset.index=i;b.setAttribute('aria-label',conceal?`こっき ${i+1}`:c.name);
+    b.innerHTML=flag(c,false,conceal)+(conceal?'':`<span>${countryName(c)}</span>`);b.onclick=()=>answerCompare(i);$('compareChoices').append(b);
+  });
+}
+function compareQuantity(c,metric,peers=[c]){
+  const n=compareValue(c,metric);
+  const unit=metric==='population'||metric==='density'?ruby('人','にん'):metric==='area'?'km²':'ドル';
+  return (metric==='density'?'1km² あたり ':'')+shortQuantities(peers.map(c=>compareValue(c,metric)),unit)[peers.indexOf(c)];
+}
+function answerCompare(index){
+  if(comparePhase!=='answer')return;
+  const q=compareQs[compareIndex],chosen=q.options[index];if(!chosen)return;
+  comparePhase='review';const ok=chosen.iso2===q.c.iso2;
+  if(ok){const d=data();d.blocks++;save(d);compareScore++;compareEarned++;showTotal();}beep(ok);
+  $('compareQuiz').classList.add('answered');$('compareScore').textContent=`◎ ${compareScore}`;
+  [...$('compareChoices').children].forEach((b,i)=>{const c=q.options[i];b.disabled=true;b.classList.toggle('correct',c.iso2===q.c.iso2);b.classList.toggle('wrong',i===index&&!ok);b.innerHTML=flag(c)+`<span>${countryName(c)}</span>`;b.setAttribute('aria-label',c.name+(c.iso2===q.c.iso2?' せいかい':''));});
+  $('compareFeedback').textContent=ok?'◎ せいかい！ +1🧱':'せいかいの こっきが ひかっているよ';
+  const sorted=q.options.slice().sort((a,b)=>compareValue(b,q.metric)-compareValue(a,q.metric)),max=compareValue(sorted[0],q.metric);
+  $('compareGraph').innerHTML=sorted.map(c=>{
+    const v=compareValue(c,q.metric),formula=q.metric==='density'?`<div class="compareFormula">${quantity(c.population,'')} ÷ ${quantity(c.area,'')} ≒ ${v.toLocaleString('ja-JP',{maximumFractionDigits:v<10?1:0})}</div>`:'';
+    return `<div class="compareBarRow${c.iso2===q.c.iso2?' winner':''}" data-iso="${c.iso2}" data-value="${v}">${flag(c)}<div><div class="compareBarLabel"><span>${countryName(c)}</span><strong>${compareQuantity(c,q.metric,sorted)}</strong></div><div class="compareBarDetail${formula?' hasFormula':''}"><div class="compareBarTrack"><div class="compareBar" style="width:${v/max*100}%"></div></div>${formula}</div></div></div>`;
+  }).join('');$('compareGraph').classList.remove('hidden');$('compareNext').classList.remove('hidden');
+}
+function nextCompare(){
+  if(comparePhase!=='review')return;
+  compareIndex++;if(compareIndex<compareQs.length){showCompareQuestion();return;}
+  comparePhase='result';const d=data(),key=`compare:${compareTheme}:${compareRegion}:${compareLevel}`,old=d.sekai.best[key];
+  const oldScore=typeof old==='number'?old:old?.score||0;
+  if(old===undefined||compareScore>oldScore)d.sekai.best[key]=compareLevel==='challenge'?{score:compareScore,total:compareQs.length}:compareScore;
+  if(compareScore===compareQs.length){d.blocks+=5;compareEarned+=5;}save(d);showTotal();
+  $('compareResultScore').textContent=`${compareScore}/${compareQs.length}もん せいかい！`;
+  $('compareResultDetail').textContent=`もらった ブロック ${compareEarned}こ。${compareScore===compareQs.length?'ぜんもん せいかいで +5🧱！ ':''}ベスト ${Math.max(oldScore,compareScore)}/${compareQs.length}もん`;
+  showSection('compareResult');window.scrollTo(0,0);
+}
+$('compareStart').onclick=openCompareThemes;$('compareNext').onclick=nextCompare;$('compareAgain').onclick=()=>startCompare();
+// ===== T2a END =====
+
+// ===== T2b カードバトル：生成（DOM非依存） =====
+const battleRankCache=new Map();
+function battleStrength(c,metric){if(!battleRankCache.has(metric)){const values=COUNTRIES.map(c=>compareValue(c,metric)).filter(v=>v!==null);battleRankCache.set(metric,new Map(values.map(v=>[v,Math.max(1,5-Math.floor(values.filter(x=>x>v).length/values.length*5))])));}return battleRankCache.get(metric).get(compareValue(c,metric));}
+function battleOutcome(a,b,metric){const x=compareValue(a,metric),y=compareValue(b,metric);return x===y?'draw':x>y?'win':'lose';}
+function makeBattleRound(selectedRegion,difficulty,rng=Math.random){
+ const total=difficulty==='challenge'?10:5,pool=COUNTRIES.filter(c=>(difficulty!=='easy'||c.famous)&&COMPARE_METRICS.every(m=>compareValue(c,m)!==null));
+ const local=compareShuffle(pool.filter(c=>selectedRegion==='ぜんぶ'||c.region===selectedRegion),rng),used=new Set(local.map(c=>c.iso2));
+ const cards=[...local,...compareShuffle(pool.filter(c=>!used.has(c.iso2)),rng)].slice(0,total*2);
+ if(cards.length<total*2)throw Error('カードが たりません');
+ return Array.from({length:total},(_,i)=>({mine:cards[i*2],opponent:cards[i*2+1]}));
+}
+function battleScoreText(total=battleQs.length,history=battleHistory,wins=battleWins){return Array.from({length:total},(_,i)=>i>=history.length?'・':history[i]==='win'?'○':history[i]==='draw'?'△':'×').join(' ')+'　'+wins+'しょう';}
+// ===== T2b カードバトル：画面と保存 =====
+let battleQs=[],battleIndex=0,battleWins=0,battleLosses=0,battleDraws=0,battleEarned=0,battlePhase='idle',battleLevel='normal',battleRegion='ぜんぶ',battleHistory=[],battleSession=0,battleTimer=null;
+const battleMetricUnit=m=>m==='area'?'km²':m==='gdp'?'ドル':ruby('人','にん');
+function battleLabel(m){return m==='density'?ruby('人口密度','じんこうみつど'):compareMetricHTML[m];}
+function stopBattle(){battleSession++;clearTimeout(battleTimer);battlePhase='idle';}
+function startBattle(){
+ home();battleLevel=level;battleRegion=region;battleQs=makeBattleRound(region,level);battleIndex=0;battleWins=0;battleLosses=0;battleDraws=0;battleEarned=0;battleHistory=[];
+ showSection('battleQuiz');showBattleQuestion();window.scrollTo(0,0);
+}
+function battleCard(c,interactive){
+ const hints=['easy','normal'].includes(battleLevel);
+ return `<div class="battleIdentity">${flag(c)}<strong>${countryName(c)}</strong></div><div class="battleMetrics">`+COMPARE_METRICS.map(m=>{
+ const content=`<span>${battleLabel(m)}</span><strong>${shortQuantity(compareValue(c,m),battleMetricUnit(m))}</strong>`+(hints?`<small aria-label="つよさ ${battleStrength(c,m)}">${'★'.repeat(battleStrength(c,m))}${'☆'.repeat(5-battleStrength(c,m))}</small>`:'');
+ return interactive?`<button class="btn battleMetric" data-metric="${m}">${content}</button>`:`<div class="battleMetric">${content}</div>`;
+ }).join('')+'</div>';
+}
+function showBattleQuestion(){
+ battlePhase='answer';const q=battleQs[battleIndex];$('battleQuiz').classList.remove('answered','revealing');
+ $('battleNumber').textContent=`だい ${battleIndex+1}せん ／ ${battleQs.length}せん`;$('battleScore').textContent=battleScoreText();
+ $('battleMine').innerHTML=battleCard(q.mine,true);$('battleOpponent').innerHTML='<div class="battleBack" aria-label="あいての カードは うらむき"><span>？</span><p>あいての カード</p></div>';
+ $('battleFeedback').textContent='かてそうな テーマを タップしよう';$('battleReview').classList.add('hidden');$('battleReview').replaceChildren();$('battleNext').classList.add('hidden');
+}
+function answerBattle(metric){
+ if(battlePhase!=='answer'||!COMPARE_METRICS.includes(metric))return;
+ battlePhase='revealing';const q=battleQs[battleIndex],session=battleSession;
+ $('battleMine').querySelectorAll('button').forEach(b=>{b.disabled=true;b.classList.toggle('selected',b.dataset.metric===metric);});
+ $('battleQuiz').classList.add('revealing');
+ const reveal=()=>{if(session!==battleSession||battlePhase!=='revealing')return;revealBattle(metric);};
+ if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)reveal();else battleTimer=setTimeout(reveal,500);
+}
+function revealBattle(metric){
+ const q=battleQs[battleIndex],outcome=battleOutcome(q.mine,q.opponent,metric);battlePhase='review';battleHistory.push(outcome);
+ if(outcome==='win'){battleWins++;battleEarned++;const d=data();d.blocks++;save(d);showTotal();}else if(outcome==='lose')battleLosses++;else battleDraws++;
+ beep(outcome==='win');$('battleQuiz').classList.remove('revealing');$('battleQuiz').classList.add('answered');$('battleOpponent').innerHTML=battleCard(q.opponent,false);
+ $('battleFeedback').textContent=outcome==='win'?'かち！ +1🧱':outcome==='lose'?'まけ… ほかの テーマも みてみよう':'ひきわけ';
+ $('battleScore').textContent=battleScoreText();
+ const countries=[q.mine,q.opponent],values=countries.map(c=>compareValue(c,metric)),labels=shortQuantities(values,battleMetricUnit(metric)),max=Math.max(...values);
+ $('battleReview').innerHTML='<div class="battleGraph"><b>'+battleLabel(metric)+'</b>'+countries.map((c,i)=>`<div class="compareBarRow${outcome!=='draw'&&values[i]===max?' winner':''}">${flag(c)}<div><div class="compareBarLabel"><span>${i===0?'じぶん':'あいて'}</span><strong>${labels[i]}</strong></div><div class="compareBarTrack"><div class="compareBar" style="width:${values[i]/max*100}%"></div></div></div></div>`).join('')+'</div>'+`<div class="battleOther"><b>ほかの テーマなら？</b><table><thead><tr><th>テーマ</th><th>じぶん</th><th>あいて</th><th>しょうぶ</th></tr></thead><tbody>`+COMPARE_METRICS.map(m=>{const labels=shortQuantities(countries.map(c=>compareValue(c,m)),battleMetricUnit(m)),r=battleOutcome(q.mine,q.opponent,m);return `<tr class="${m===metric?'selected':''}"><th>${battleLabel(m)}</th><td>${labels[0]}</td><td>${labels[1]}</td><td>${r==='win'?'○':r==='lose'?'×':'△'}</td></tr>`;}).join('')+'</tbody></table></div>';
+ $('battleReview').classList.remove('hidden');$('battleNext').classList.remove('hidden');
+}
+function nextBattle(){
+ if(battlePhase!=='review')return;battleIndex++;if(battleIndex<battleQs.length){showBattleQuestion();return;}
+ battlePhase='result';const d=data(),key=`battle:${battleRegion}:${battleLevel}`,old=d.sekai.best[key],oldScore=typeof old==='number'?old:old?.score||0;
+ if(old===undefined||battleWins>oldScore)d.sekai.best[key]=battleLevel==='challenge'?{score:battleWins,total:10}:battleWins;
+ if(battleWins===battleQs.length){d.blocks+=5;battleEarned+=5;}save(d);showTotal();
+ $('battleResultScore').textContent=`${battleWins}しょう ${battleLosses}はい`+(battleDraws?` ${battleDraws}ひきわけ`:'');
+ $('battleResultDetail').textContent=`もらった ブロック ${battleEarned}こ。`+(battleWins===battleQs.length?'ぜんしょうで +5🧱！ ':'')+`ベスト ${Math.max(oldScore,battleWins)}しょう ／ ${battleQs.length}せん`;
+ showSection('battleResult');window.scrollTo(0,0);
+}
+$('battleStart').onclick=startBattle;$('battleMine').onclick=e=>{const b=e.target.closest('[data-metric]');if(b)answerBattle(b.dataset.metric);};$('battleNext').onclick=nextBattle;$('battleAgain').onclick=startBattle;
+// ===== T2b END =====
+// ===== T2c 人口密度：生成（DOM非依存） =====
+const DENSITY_COUNTRIES = COUNTRIES.filter(c =>
+  Number.isFinite(c.population) && c.population > 0 && Number.isFinite(c.area) && c.area > 0);
+const densityPositions = new Map(DENSITY_COUNTRIES.map((c, i) => [c.iso2, i]));
+const densityPairCache = new Map();
+const DENSITY_COUNTS = {easy:{A:10}, normal:{A:6,B:4}, hard:{A:4,B:6}, challenge:{A:5,B:5,C:10}};
+const densityValue = c => c.population / c.area;
+
+// 同じ向き／まよう組を保ち、回答Q-D2で指定された比率だけを緩和する。
+function densityPairAllowed(a, b, difficulty, relaxed = false) {
+  const pop = Math.max(a.population,b.population) / Math.min(a.population,b.population);
+  const area = Math.max(a.area,b.area) / Math.min(a.area,b.area);
+  const av = densityValue(a), bv = densityValue(b), ratio = Math.max(av,bv) / Math.min(av,bv);
+  if (av === bv) return false;
+  if (difficulty === 'easy') return (area <= 1.5 && pop >= (relaxed ? 2 : 3)) || (pop <= 1.5 && area >= (relaxed ? 2 : 3));
+  const direction = (a.population-b.population) * (a.area-b.area);
+  if (difficulty === 'normal') return direction < 0 && ratio >= (relaxed ? 1.5 : 2);
+  return direction > 0 && ratio >= (relaxed ? 1.2 : 1.5);
+}
+
+function densityPairs(difficulty, scope, relaxed, regionalDensity = false) {
+  const key = [difficulty,scope,relaxed,regionalDensity].join(':');
+  if (densityPairCache.has(key)) return densityPairCache.get(key);
+  // D1の第3段は、選択地域の全有効国から密度差だけで選ぶ。
+  const pool = DENSITY_COUNTRIES.filter(c => (regionalDensity || difficulty !== 'easy' || c.famous) && (scope === 'ぜんぶ' || c.region === scope));
+  const pairs = [];
+  for (let i=0; i<pool.length; i++) for (let j=i+1; j<pool.length; j++) {
+    const a=pool[i], b=pool[j];
+    const allowed = regionalDensity ? Math.max(densityValue(a),densityValue(b)) / Math.min(densityValue(a),densityValue(b)) >= 3 : densityPairAllowed(a,b,difficulty,relaxed);
+    if (allowed) pairs.push({a,b,ai:densityPositions.get(a.iso2),bi:densityPositions.get(b.iso2)});
+  }
+  densityPairCache.set(key,pairs);
+  return pairs;
+}
+
+function densityOneDigit(value) {
+  const scale = 10 ** Math.floor(Math.log10(value));
+  return Math.round(value / scale) * scale;
+}
+
+// 正解を含む連続4段階だけを候補にする。小密度の国も対象から外さない。
+function densityOptions(value, random = Math.random) {
+  const answer = densityOneDigit(value), windows = [];
+  for (let start=-3; start<=0; start++) {
+    const values = Array.from({length:4},(_,i) => Number((answer * 10 ** (start+i)).toPrecision(12)));
+    if (values[0] >= 1 && values[3] < 100000) windows.push(values);
+  }
+  if (!windows.length) throw Error('4つの こたえを つくれません');
+  return {answer, options:compareShuffle(windows[Math.floor(random()*windows.length)],random)};
+}
+
+function densityGrade(value, actual) {
+  if (!Number.isFinite(value) || value < actual*.5 || value > actual*2) return 'wrong';
+  return value >= actual*.8 && value <= actual*1.25 ? 'exact' : 'rough';
+}
+
+function makeDensityRound(selectedRegion, difficulty, random = Math.random) {
+  const uses = new Uint8Array(DENSITY_COUNTRIES.length), questions = [];
+  const kinds = compareShuffle(Object.entries(DENSITY_COUNTS[difficulty]).flatMap(([kind,n]) => Array(n).fill(kind)),random);
+  for (const kind of kinds) {
+    let countries, relaxed=false, expanded=false, regionalDensity=false;
+    if (kind === 'A') {
+      const searches = [{scope:selectedRegion,relaxed:false},{scope:selectedRegion,relaxed:true}];
+      if (selectedRegion !== 'ぜんぶ') searches.push({scope:selectedRegion,relaxed:false,regionalDensity:true});
+      searches.push({scope:'ぜんぶ',relaxed:false},{scope:'ぜんぶ',relaxed:true});
+      for (const search of searches) {
+        let pairs = densityPairs(difficulty,search.scope,search.relaxed,search.regionalDensity).filter(p => uses[p.ai] < 2 && uses[p.bi] < 2);
+        if (!pairs.length) continue;
+        if (['hard','challenge'].includes(difficulty) && search.scope === 'ぜんぶ') {
+          const same = pairs.filter(p => p.a.region === p.b.region);
+          if (same.length) pairs = same;
+        }
+        // まだ登場していない国を優先し、最後のAで使える組を残す。
+        const least = Math.min(...pairs.map(p => uses[p.ai]+uses[p.bi]));
+        pairs = pairs.filter(p => uses[p.ai]+uses[p.bi] === least);
+        const pair = pairs[Math.floor(random()*pairs.length)];
+        countries = compareShuffle([pair.a,pair.b],random);
+        relaxed = search.relaxed;
+        regionalDensity = !!search.regionalDensity;
+        expanded = selectedRegion !== 'ぜんぶ' && countries.some(c => c.region !== selectedRegion);
+        break;
+      }
+      if (!countries) throw Error('ぎゅうぎゅうの くみを つくれません');
+    } else {
+      let pool = DENSITY_COUNTRIES.filter(c => uses[densityPositions.get(c.iso2)] < 2 && (selectedRegion === 'ぜんぶ' || c.region === selectedRegion));
+      if (!pool.length) pool = DENSITY_COUNTRIES.filter(c => uses[densityPositions.get(c.iso2)] < 2);
+      const minimum = Math.min(...pool.map(c => uses[densityPositions.get(c.iso2)]));
+      pool = pool.filter(c => uses[densityPositions.get(c.iso2)] === minimum);
+      const c = pool[Math.floor(random()*pool.length)];
+      countries = [c]; expanded = selectedRegion !== 'ぜんぶ' && c.region !== selectedRegion;
+    }
+    countries.forEach(c => uses[densityPositions.get(c.iso2)]++);
+    const q = {kind,countries,relaxed,expanded,regionalDensity};
+    if (kind === 'A') q.answer = countries.reduce((a,b) => densityValue(a) > densityValue(b) ? a : b).iso2;
+    else if (kind === 'B') Object.assign(q,densityOptions(densityValue(countries[0]),random));
+    questions.push(q);
+  }
+  return questions;
+}
+
+// 点は概数で表す。凡例に人数と丸めた総数を明記する。
+function densityDotModel(value, unit = value <= 100 ? 1 : value <= 1000 ? 10 : 100) {
+  const count = Math.round(value / unit);
+  return {unit,count,represented:count*unit};
+}
+
+// ===== T2c 人口密度：画面と保存 =====
+let densityQs=[], densityIndex=0, densityScore=0, densityEarned=0, densityPhase='idle';
+let densityRegion='ぜんぶ', densityLevel='normal', densityInput='';
+const densityNumber = value => value.toLocaleString('ja-JP',{maximumFractionDigits:value<10?1:0,useGrouping:false});
+const densityKeep = text => '<span class="densityKeep">'+text+'</span>';
+function densityQuantity(number) {
+  return densityKeep(numberWords(number).replace(/千/g,ruby('千','せん')));
+}
+function densityPeople(number) {
+  return number===1 || number===2 ? ruby(number+'人',number===1?'ひとり':'ふたり') : shortQuantity(number,ruby('人','にん'));
+}
+
+function startDensity() {
+  home(); densityRegion=region; densityLevel=level;
+  densityQs=makeDensityRound(region,level); densityIndex=0; densityScore=0; densityEarned=0;
+  showSection('densityQuiz'); showDensityQuestion(); window.scrollTo(0,0);
+}
+
+function densityCountry(c, q) {
+  const maxPop=Math.max(...q.countries.map(c=>c.population)), maxArea=Math.max(...q.countries.map(c=>c.area));
+  const values = [['population','👥 '+ruby('人口','じんこう'),ruby('人','にん'),maxPop],['area','📐 '+ruby('面積','めんせき'),'km²',maxArea]];
+  return `<div class="densityIdentity">${flag(c)}<strong>${countryName(c)}</strong></div><div class="densityStats">` + values.map(([metric,name,unit,max]) =>
+    `<div><span>${name}</span><b>${shortQuantities(q.countries.map(c=>c[metric]),unit)[q.countries.indexOf(c)]}</b></div>` +
+    (q.kind==='A'?`<div class="compareBarTrack"><div class="compareBar" style="width:${c[metric]/max*100}%"></div></div>`:'')
+  ).join('')+'</div>';
+}
+
+function showDensityQuestion() {
+  densityPhase='answer'; densityInput='';
+  const q=densityQs[densityIndex];
+  $('densityQuiz').className=q.kind==='C'?'cMode':'';
+  $('densityNumber').textContent=`もんだい ${densityIndex+1} / ${densityQs.length}`;
+  $('densityScore').textContent='◎ '+densityScore;
+  $('densityPrompt').innerHTML=q.kind==='A'?'ぎゅうぎゅうなのは どっち？':q.kind==='B'?'1km²に だいたい なん'+ruby('人','にん')+'？':'1km²に なん'+ruby('人','にん')+'？ けいさん チャレンジ';
+  $('densityCards').innerHTML=q.countries.map(c=>q.kind==='A'?
+    `<button class="btn densityCountry" data-density-country="${c.iso2}">${densityCountry(c,q)}</button>`:
+    `<div class="densityCountry panel">${densityCountry(c,q)}</div>`).join('');
+  $('densityChoices').innerHTML=q.kind==='B'?q.options.map(n=>`<button class="btn" data-density-choice="${n}">やく ${densityPeople(n)}</button>`).join(''):'';
+  $('densityEntry').classList.toggle('hidden',q.kind!=='C'); $('densityInput').textContent='□';
+  $('densityHintBtn').classList.toggle('hidden',q.kind==='A');
+  $('densityHint').replaceChildren(); $('densityHint').classList.add('hidden');
+  $('densityReview').replaceChildren(); $('densityReview').classList.add('hidden');
+  $('densityFeedback').textContent=''; $('densityNext').classList.add('hidden');
+}
+
+function showDensityHint() {
+  if (densityPhase!=='answer') return;
+  const q=densityQs[densityIndex], c=q.countries[0];
+  let html=ruby('人口','じんこう')+'を '+ruby('面積','めんせき')+'で わると、1km²あたりの '+ruby('人数','にんずう')+'が でるよ。';
+  if (c.area>=10000) {
+    const format=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2,useGrouping:false});
+    html += '<br>「まん」で そろえると（やく）<br><span>'+format(c.population/10000)+' <s>まん</s> ÷ '+format(c.area/10000)+' <s>まん</s></span><br>だいたい '+shortQuantity(densityOneDigit(densityValue(c)),ruby('人','にん'));
+  }
+  $('densityHint').innerHTML=html; $('densityHint').classList.toggle('hidden');
+}
+
+function densityKey(key) {
+  if (densityPhase!=='answer' || densityQs[densityIndex].kind!=='C') return;
+  if (key==='ok') {
+    if (!densityInput) {$('densityFeedback').textContent='すうじを いれてね。';return;}
+    answerDensity(Number(densityInput));return;
+  }
+  if (key==='del') densityInput=densityInput.slice(0,-1);
+  else if (densityInput.length<6) densityInput=(densityInput==='0'?'':densityInput)+key;
+  $('densityInput').textContent=densityInput||'□';
+}
+
+function densitySquare(value, unit) {
+  const model=densityDotModel(value,unit);
+  let svg='<svg viewBox="0 0 120 115" role="img" aria-label="1km²の ます。'+model.count+'てん、1てんは'+(model.unit===1?'ひとり':model.unit+'にん')+'"><text x="60" y="10" text-anchor="middle" font-size="10">よこ 1km</text><text x="9" y="62" text-anchor="middle" font-size="9" transform="rotate(-90 9 62)">たて 1km</text><rect x="15" y="15" width="90" height="90" fill="#e2edcf" stroke="#324d32"/>';
+  for (let i=0;i<model.count;i++) svg+=`<circle class="densityDot" cx="${20+i%10*8.8}" cy="${20+Math.floor(i/10)*8.8}" r="1.8" fill="#235e9e"/>`;
+  const legend=model.count===0
+    ? densityKeep('1てん（'+densityPeople(model.unit)+'）')+'より '+densityKeep('すくない')
+    : densityKeep('1てん＝'+densityPeople(model.unit))+' ／ '+densityKeep('やく '+densityPeople(model.represented)+'ぶん');
+  return svg+'</svg><div class="densityLegend">'+legend+'</div>';
+}
+
+function answerDensity(selected) {
+  if (densityPhase!=='answer') return;
+  const q=densityQs[densityIndex];
+  if (q.kind==='A'&&!q.countries.some(c=>c.iso2===selected) || q.kind==='B'&&!q.options.includes(selected)) return;
+  densityPhase='review';
+  const grade=q.kind==='C'?densityGrade(selected,densityValue(q.countries[0])):selected===q.answer?'exact':'wrong';
+  const ok=grade!=='wrong';
+  if (ok) {densityScore++;densityEarned++;const d=data();d.blocks++;save(d);showTotal();}
+  beep(ok); $('densityScore').textContent='◎ '+densityScore;
+  $('densityQuiz').classList.add('answered');
+  $('densityCards').querySelectorAll('button').forEach(b=>{b.disabled=true;b.classList.toggle('correct',b.dataset.densityCountry===q.answer);});
+  $('densityChoices').querySelectorAll('button').forEach(b=>{b.disabled=true;b.classList.toggle('correct',+b.dataset.densityChoice===q.answer);b.classList.toggle('wrong',+b.dataset.densityChoice===selected&&!ok);});
+  $('densityEntry').classList.add('hidden');$('densityHintBtn').classList.add('hidden');$('densityHint').classList.add('hidden');
+  const verdict=q.kind==='C'?(grade==='exact'?'ぴったり！':grade==='rough'?'ざっくり せいかい！':'もういちど ずを みよう'):ok?'○ せいかい！':'こたえを たしかめよう';
+  $('densityFeedback').innerHTML=(q.kind==='C'?'きみの こたえ：'+selected+' → ほんとうは '+densityNumber(densityValue(q.countries[0]))+'（'+verdict+'）':verdict)+(ok?' +1🧱':'');
+  const sharedUnit=q.kind==='A'?densityDotModel(Math.max(...q.countries.map(densityValue))).unit:undefined;
+  $('densityReview').innerHTML=q.countries.map((c,i)=>{
+    const v=densityValue(c), divide=densityIndex===0&&i===0?'<ruby>÷<rt>わる</rt></ruby>':'÷';
+    const japan=c.iso2==='jp'?'これが '+densityKeep(ruby('日本','にほん')):densityKeep(ruby('日本','にほん')+'（329'+ruby('人','にん')+'）')+'より '+densityKeep(v>329?'ぎゅうぎゅう':v<329?'すかすか':'おなじくらい');
+    return '<article class="densityFigure"><div class="densityFormula">'+densityQuantity(c.population)+' '+divide+' '+densityQuantity(c.area)+' ≒ '+densityKeep('<b class="densityActual">'+densityNumber(v)+'</b>'+ruby('人','にん'))+'</div>'+densitySquare(v,sharedUnit)+'<div class="densityJapan">'+japan+'</div></article>';
+  }).join('');
+  $('densityReview').classList.remove('hidden');$('densityNext').classList.remove('hidden');
+}
+
+function nextDensity() {
+  if (densityPhase!=='review') return;
+  if (++densityIndex<densityQs.length) {showDensityQuestion();return;}
+  densityPhase='result';const d=data(), key=`density:${densityRegion}:${densityLevel}`, old=d.sekai.best[key];
+  const oldScore=typeof old==='number'?old:old?.score||0;
+  if (old===undefined||densityScore>oldScore) d.sekai.best[key]=densityLevel==='challenge'?{score:densityScore,total:20}:densityScore;
+  if (densityScore===densityQs.length) {d.blocks+=5;densityEarned+=5;}save(d);showTotal();
+  $('densityResultScore').textContent=`${densityScore} / ${densityQs.length}もん せいかい！`;
+  $('densityResultDetail').textContent=`もらった ブロック ${densityEarned}こ。`+(densityScore===densityQs.length?'ぜんもん せいかいで +5🧱！ ':'')+`ベスト ${Math.max(oldScore,densityScore)}/${densityQs.length}もん`;
+  showSection('densityResult');window.scrollTo(0,0);
+}
+
+$('densityStart').onclick=startDensity;
+$('densityCards').onclick=e=>{const b=e.target.closest('[data-density-country]');if(b)answerDensity(b.dataset.densityCountry);};
+$('densityChoices').onclick=e=>{const b=e.target.closest('[data-density-choice]');if(b)answerDensity(+b.dataset.densityChoice);};
+$('densityPad').innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>`<button class="btn ${k==='ok'?'densityOK':''}" data-density-key="${k}">${k==='ok'?'OK':k==='del'?'けす':k}</button>`).join('');
+$('densityPad').onclick=e=>{const b=e.target.closest('[data-density-key]');if(b)densityKey(b.dataset.densityKey);};
+$('densityHintBtn').onclick=showDensityHint;$('densityNext').onclick=nextDensity;$('densityAgain').onclick=startDensity;
+// ===== T2c END =====
+// ===== T3 緯度経度：生成（DOM非依存） =====
+const LATLON_COUNTRIES=COUNTRIES.filter(c=>c.population>0&&c.area>0&&Number.isFinite(c.lat)&&Number.isFinite(c.lon));
+const LATLON_COUNTS={easy:{A:10},normal:{A:3,B:7},hard:{B:4,C:6},challenge:{B:5,C:5,D:10}};
+const latlonJapan=LATLON_COUNTRIES.find(c=>c.iso2==='jp');
+function llShuffle(items,rng=Math.random){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function llLon(v){const n=((v+180)%360+360)%360-180;return n===-180?180:n;}
+function llRounded(c,level){const step=level==='normal'?10:5;return {lat:Math.round(c.lat/step)*step||0,lon:llLon(Math.round(c.lon/step)*step)||0};}
+function llKey(p){return p.lat+':'+llLon(p.lon);}
+function llSeparated(a,b,min){return Math.abs(a.lat-b.lat)>=min||Math.abs(llLon(a.lon-b.lon))>=min;}
+function llCell(p){return {col:Math.min(11,Math.floor((p.lon+180)/30)),row:Math.min(5,Math.floor((90-p.lat)/30))};}
+function llMargin(v){const t=((v%30)+30)%30;return Math.min(t,30-t);}
+function llDAllowed(c){return llMargin(c.lat)>=3&&llMargin(c.lon)>=3;}
+function llAxes(c){return [Math.abs(c.lat)>=5?'equator':null,Math.abs(c.lon)>=5?'prime':null,c.iso2!=='jp'&&Math.abs(c.lat-latlonJapan.lat)>=10?'japan':null].filter(Boolean);}
+function llDirection(c,axis){return axis==='prime'?(c.lon>0?'east':'west'):(c.lat>(axis==='japan'?latlonJapan.lat:0)?'north':'south');}
+function llLabelPosition(bounds,size,pins,used,preferred,unit){
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),candidates=preferred.slice();
+  for(let yy=bounds.y+3*unit;yy<=bounds.y+bounds.h-size.h-3*unit;yy+=12*unit)for(let xx=bounds.x+3*unit;xx<=bounds.x+bounds.w-size.w-3*unit;xx+=12*unit)candidates.push({x:xx,y:yy});
+  for(const candidate of candidates){const p={x:clamp(candidate.x,bounds.x+3*unit,bounds.x+bounds.w-size.w-3*unit),y:clamp(candidate.y,bounds.y+3*unit,bounds.y+bounds.h-size.h-3*unit),w:size.w,h:size.h};
+    if(pins.some(c=>{const dx=c.x-clamp(c.x,p.x,p.x+p.w),dy=c.y-clamp(c.y,p.y,p.y+p.h);return dx*dx+dy*dy<(c.r+3*unit)**2;}))continue;
+    if(used.some(b=>p.x<b.x+b.w+2*unit&&p.x+p.w>b.x-2*unit&&p.y<b.y+b.h+2*unit&&p.y+p.h>b.y-2*unit))continue;
+    return p;
+  }
+  throw Error('T3 label placement exhausted');
+}
+function llCoordinateOptions(p,rng=Math.random){
+  const candidates=[{lat:-p.lat,lon:p.lon},{lat:p.lat,lon:llLon(-p.lon)}];
+  for(const d of [20,-20,40,-40,60]){if(Math.abs(p.lat+d)<=90)candidates.push({lat:p.lat+d,lon:p.lon});candidates.push({lat:p.lat,lon:llLon(p.lon+d)});}
+  const options=[p],seen=new Set([llKey(p)]);
+  for(const q of candidates){if(!seen.has(llKey(q))){options.push(q);seen.add(llKey(q));}if(options.length===4)break;}
+  return llShuffle(options,rng);
+}
+function makeLatlonRound(selected,level,rng=Math.random){
+  const preferred=LATLON_COUNTRIES.filter(c=>level==='easy'?c.famous:level==='normal'?(c.famous||c.area>=10000):true);
+  const pool=selected==='ぜんぶ'?preferred:LATLON_COUNTRIES;
+  const local=selected==='ぜんぶ'?preferred:pool.filter(c=>c.region===selected),localPreferred=local.filter(c=>preferred.includes(c)),uses=new Map();
+  const fresh=a=>llShuffle(a.filter(c=>(uses.get(c.iso2)||0)<2),rng).sort((a,b)=>(uses.get(a.iso2)||0)-(uses.get(b.iso2)||0));
+  const kinds=llShuffle(Object.entries(LATLON_COUNTS[level]).flatMap(([k,n])=>Array(n).fill(k)),rng);
+  const qs=kinds.map(kind=>({kind}));
+  // 正解用の枠を先に確保。制約の強いDを先に、Bの誤答は残りの枠から選ぶ。
+  for(const q of [...qs.filter(q=>q.kind==='D'),...qs.filter(q=>q.kind!=='D')]){
+    const valid=c=>q.kind==='A'?llAxes(c).length>0:q.kind==='D'?llDAllowed(c):true;
+    let target;for(const scope of [localPreferred,local,pool]){target=fresh(scope.filter(valid))[0];if(target)break;}
+    if(!target)throw Error('T3 target exhausted: '+selected+'/'+level+'/'+q.kind);
+    uses.set(target.iso2,(uses.get(target.iso2)||0)+1);q.target=target;
+    q.targetExpanded=selected!=='ぜんぶ'&&target.region!==selected;
+    q.localBroadened=selected!=='ぜんぶ'&&!q.targetExpanded&&!preferred.includes(target);
+  }
+  for(const q of qs){
+    const {kind,target}=q;let countries=[target],relaxed=false;
+    if(kind==='B'){
+      countries=null;
+      for(const [scope,min] of [[local,25],[local,15],[pool,25],[pool,15]]){
+        const candidates=fresh(scope).filter(c=>c.iso2!==target.iso2).sort((a,b)=>+(b.region===selected)-+(a.region===selected));
+        const group=[target];for(const c of candidates){if(group.every(a=>llSeparated(a,c,min)))group.push(c);if(group.length===4)break;}
+        if(group.length===4){countries=llShuffle(group,rng);relaxed=min===15;break;}
+      }
+    }
+    if(!countries)throw Error('T3 candidates exhausted: '+selected+'/'+level+'/'+kind);
+    for(const c of countries)if(c!==target)uses.set(c.iso2,(uses.get(c.iso2)||0)+1);
+    const rounded=llRounded(target,level);Object.assign(q,{countries,rounded,relaxed,expanded:selected!=='ぜんぶ'&&countries.some(c=>c.region!==selected)});
+    if(kind==='A'){const axes=llAxes(target),axis=axes[Math.floor(rng()*axes.length)];q.axis=axis;q.answer=llDirection(target,axis);}
+    if(kind==='B')q.answer=countries.indexOf(target);
+    if(kind==='C'){q.options=llCoordinateOptions(rounded,rng);q.answer=q.options.findIndex(p=>llKey(p)===llKey(rounded));}
+    if(kind==='D')q.answer=llCell(target);
+  }
+  return qs;
+}
+// ===== T3 緯度経度：画面と保存 =====
+let latlonQs=[],latlonIndex=0,latlonScore=0,latlonEarned=0,latlonPhase='idle',latlonLevel,latlonRegion,latlonChosen=null,latlonIntroReturn='answer',latlonEpoch=0;
+let latlonGeoFailed=false;
+const llR=(a,b)=>ruby(a,b),llDir={north:'⬆️ '+llR('北','きた'),south:'⬇️ '+llR('南','みなみ'),east:'➡️ '+llR('東','ひがし'),west:'⬅️ '+llR('西','にし')};
+function llLatText(v){return v===0?llR('赤道','せきどう')+'（0'+llR('度','ど')+'）':llR(v>0?'北緯':'南緯',v>0?'ほくい':'なんい')+Math.abs(v)+llR('度','ど');}
+function llLonText(v,conceal=false){return v===0?'けいど 0'+llR('度','ど')+(conceal?'':'（イギリスの グリニッジ）'):llR(v>0?'東経':'西経',v>0?'とうけい':'せいけい')+Math.abs(v)+llR('度','ど');}
+function llPairText(p,conceal=false){return '<span class="llWord">やく '+llLatText(p.lat)+'</span> <span class="llWord">'+llLonText(p.lon,conceal)+'</span>';}
+function llSource(){return esc(COUNTRIES_SOURCE.coordinates).replace('国の代表点',llR('国','くに')+'の'+llR('代表点','だいひょうてん'))+'<br>ばしょは '+llR('国','くに')+'の まんなか あたり。'+llR('国旗王','こっきんぐ')+'の カードと '+llR('少','すこ')+'し ちがうことが あるよ'+(latlonGeoFailed?'（ちずなしでも あそべるよ）':'');}
+function llLoadGeo(){const epoch=latlonEpoch;loadGeo().then(()=>{if(epoch!==latlonEpoch||latlonPhase==='idle')return;latlonGeoFailed=false;llRenderMap();}).catch(()=>{if(epoch!==latlonEpoch||latlonPhase==='idle')return;latlonGeoFailed=true;$('latlonSource').innerHTML=llSource();});}
+function startLatlon(){
+  home();latlonEpoch++;latlonRegion=region;latlonLevel=level;latlonQs=makeLatlonRound(region,level);latlonIndex=latlonScore=latlonEarned=0;latlonGeoFailed=false;
+  showLatlonQuestion();if(!data().sekai.latlonIntro)showLatlonIntro();llLoadGeo();
+}
+function showLatlonIntro(){if(!['answer','review'].includes(latlonPhase))return;latlonIntroReturn=latlonPhase;latlonPhase='intro';showSection('latlonIntro');llRenderMap();window.scrollTo(0,0);}
+function closeLatlonIntro(){if(latlonPhase!=='intro')return;const d=data();d.sekai.latlonIntro=true;save(d);latlonPhase=latlonIntroReturn;showSection('latlonQuiz');llRenderMap();window.scrollTo(0,0);}
+function showLatlonQuestion(){
+  $('latlonQuiz').dataset.kind=latlonQs[latlonIndex].kind;
+  const q=latlonQs[latlonIndex];latlonPhase='answer';latlonChosen=null;showSection('latlonQuiz');$('latlonQuiz').classList.remove('answered');$('latlonNumber').textContent=`もんだい ${latlonIndex+1} / ${latlonQs.length}`;$('latlonScore').textContent='◎ '+latlonScore;
+  $('latlonIdentity').innerHTML=['A','C'].includes(q.kind)?flag(q.target)+'<strong>'+countryName(q.target)+'</strong>':'';
+  let prompt;
+  if(q.kind==='A')prompt=q.axis==='prime'?'この'+llR('国','くに')+'は けいど0'+llR('度','ど')+'より '+llR('東','ひがし')+'？ '+llR('西','にし')+'？':q.axis==='japan'?'この'+llR('国','くに')+'は '+llR('日本','にほん')+'より '+llR('北','きた')+'？ '+llR('南','みなみ')+'？':'この'+llR('国','くに')+'は '+llR('赤道','せきどう')+'より '+llR('北','きた')+'？ '+llR('南','みなみ')+'？';
+  else if(q.kind==='B')prompt=llPairText(q.rounded,true)+' は どこ？';
+  else if(q.kind==='C')prompt='この'+llR('国','くに')+'の いど・けいどは？';
+  else prompt=llPairText(q.rounded)+' は どの ます？';
+  $('latlonPrompt').innerHTML=prompt;
+  const choices=q.kind==='A'?(q.axis==='prime'?['east','west']:['north','south']):q.kind==='D'?[]:[0,1,2,3];
+  $('latlonChoices').className=q.kind==='C'?'llChoices coordinates':'llChoices';
+  $('latlonChoices').innerHTML=choices.map(v=>'<button class="btn" data-ll-answer="'+v+'">'+(q.kind==='A'?llDir[v]:q.kind==='B'?['①','②','③','④'][v]:llPairText(q.options[v],true))+'</button>').join('');
+  $('latlonReview').innerHTML='';$('latlonReview').classList.add('hidden');$('latlonFeedback').textContent=q.kind==='D'?'ますを タップしてね':'';$('latlonNext').classList.add('hidden');$('latlonSource').innerHTML=llSource();llRenderMap();window.scrollTo(0,0);
+}
+function llJapanText(c){if(c.iso2==='jp')return 'これが '+llR('日本','にほん');const lat=c.lat-latlonJapan.lat,lon=llLon(c.lon-latlonJapan.lon),n=v=>Math.round(Math.abs(v));return llR('日本','にほん')+'より '+(lat===0?'いどは おなじ':llR(lat>0?'北':'南',lat>0?'きた':'みなみ')+'（やく'+n(lat)+llR('度','ど')+'）')+'・'+(lon===0?'けいどは おなじ':llR(lon>0?'東':'西',lon>0?'ひがし':'にし')+'（やく'+n(lon)+llR('度','ど')+'）');}
+function answerLatlon(value){
+  if(latlonPhase!=='answer')return;const q=latlonQs[latlonIndex];latlonPhase='review';latlonChosen=value;
+  const ok=q.kind==='D'?value&&value.col===q.answer.col&&value.row===q.answer.row:String(value)===String(q.answer);
+  if(ok){latlonScore++;latlonEarned++;const d=data();d.blocks++;save(d);showTotal();beep(true);}
+  else beep(false);$('latlonScore').textContent='◎ '+latlonScore;
+  $('latlonQuiz').classList.add('answered');for(const b of $('latlonChoices').children){b.disabled=true;if(b.dataset.llAnswer===String(q.answer))b.classList.add('correct');else if(b.dataset.llAnswer===String(value))b.classList.add('wrong');}
+  const c=q.target,lat=c.lat===0?llR('赤道','せきどう')+'の うえ':llR('赤道','せきどう')+'より '+llR(c.lat>0?'北':'南',c.lat>0?'きた':'みなみ'),lon=c.lon===0?'けいど0'+llR('度','ど')+'の うえ':'0'+llR('度','ど')+'より '+llR(c.lon>0?'東':'西',c.lon>0?'ひがし':'にし');
+  $('latlonReview').innerHTML=(q.kind==='B'?'<div class="llNamedPins">'+q.countries.map((c,i)=>'<span>'+['①','②','③','④'][i]+flag(c)+countryName(c)+'</span>').join('')+'</div>':'')+'<div>'+countryName(c)+'は '+lat+'、'+lon+'。</div><div>'+llJapanText(c)+'</div>';
+  $('latlonReview').classList.remove('hidden');$('latlonFeedback').textContent=ok?'○ せいかい！ +1🧱':'こたえを みてみよう';$('latlonNext').classList.remove('hidden');llRenderMap();
+}
+function nextLatlon(){if(latlonPhase!=='review')return;if(++latlonIndex<latlonQs.length){showLatlonQuestion();return;}finishLatlon();}
+function finishLatlon(){if(latlonPhase!=='review'||latlonIndex<latlonQs.length)return;latlonPhase='result';const d=data(),key=`latlon:${latlonRegion}:${latlonLevel}`,old=d.sekai.best[key],best=Math.max(typeof old==='object'?old.score:old||0,latlonScore);d.sekai.best[key]=latlonLevel==='challenge'?{score:best,total:20}:best;if(latlonScore===latlonQs.length){d.blocks+=5;latlonEarned+=5;}save(d);showTotal();$('latlonResultScore').textContent=`${latlonScore} / ${latlonQs.length}もん せいかい！`;$('latlonResultDetail').textContent=`もらった ブロック ${latlonEarned}こ。ベスト ${best}/${latlonQs.length}もん`;showSection('latlonResult');window.scrollTo(0,0);}
+function llFit(v,svg){let [x,y,w,h]=v;const r=svg.clientWidth/svg.clientHeight||2,cx=x+w/2,cy=y+h/2;if(w/h<r)w=h*r;else h=w/r;if(w>360||h>180)return [cx-180,-90,360,180];return [cx-w/2,Math.max(-90,Math.min(90-h,cy-h/2)),w,h];}
+// animateViewの追加の描画先。既存のworldMapの状態・操作には触れない。
+function animateLatlonView(svg,target,duration){const to=llFit(target,svg);svg.setAttribute('viewBox',to.join(' '));const frame=svg.querySelector('[data-frame]');if(frame)for(const [i,key]of ['x','y','width','height'].entries())frame.setAttribute(key,to[i]);return to;}
+function llRenderMap(){
+  const intro=latlonPhase==='intro',svg=$(intro?'latlonIntroMap':'latlonMap'),q=latlonQs[latlonIndex];if(!intro&&!q)return;
+  if(svg.dataset.geoCount!==String(geoFeatures.length)){svg.replaceChildren();delete svg.dataset.drawn;drawWorld(svg,false);svg.dataset.geoCount=String(geoFeatures.length);}else{svg.querySelector('[data-ll-overlay]')?.remove();svg.querySelectorAll('.land[style]').forEach(e=>e.removeAttribute('style'));}
+  const expanded=q?.expanded||q?.kind==='D',desired=intro||expanded?WORLD_VIEW:(regionViews[latlonRegion]||WORLD_VIEW);
+  animateView(desired,0,svg);
+  const v=svg.viewBox.baseVal,x=v.x,y=v.y,w=v.width,h=v.height,unit=Math.max(w/svg.clientWidth,h/svg.clientHeight)||1;
+  const layer=svgEl('g',{'data-ll-overlay':'true'});svg.append(layer);
+  const append=(tag,attrs,text)=>{const e=svgEl(tag,attrs);if(text!==undefined)e.textContent=text;layer.append(e);return e;};
+  const text=(xx,yy,s,attrs={})=>append('text',{x:xx,y:yy,'font-size':12*unit,class:'llMapLabel',...attrs},s);
+  const px=lon=>{let a=lon;while(a<x)a+=360;while(a>x+w)a-=360;return a;};
+  const line=(x1,y1,x2,y2,color,dashed=false)=>append('line',{x1,y1,x2,y2,stroke:color,'stroke-width':(dashed?1:2.5)*unit,'stroke-dasharray':dashed?`${2*unit} ${3*unit}`:''});
+  const spacing=intro||latlonLevel==='easy'?0:q.kind==='D'?30:latlonLevel==='normal'?30:10;
+  line(x,0,x+w,0,'#ce2536');line(px(0),y,px(0),y+h,'#1467bd');
+  if(spacing){for(let lat=-90;lat<=90;lat+=spacing)if(lat!==0&&-lat>y&&-lat<y+h)line(x,-lat,x+w,-lat,'#647b82',true);for(let lon=-180;lon<180;lon+=spacing){const xx=px(lon);if(lon!==0&&xx>=x&&xx<=x+w)line(xx,y,xx,y+h,'#647b82',true);}}
+  if(spacing){let prev=-Infinity;for(let lat=90;lat>=-90;lat-=30){const yy=-lat;if(yy>y+14*unit&&yy<y+h-20*unit&&yy-prev>=20*unit){text(x+3*unit,yy-3*unit,lat===0?'せきどう':(lat>0?'きた':'みなみ')+Math.abs(lat),{'data-lat':lat});prev=yy;}}const labels=[];for(let lon=-180;lon<180;lon+=30){const xx=px(lon);if(xx>x+42*unit&&xx<x+w-42*unit)labels.push({xx,lon});}labels.sort((a,b)=>a.xx-b.xx);let last=-Infinity;for(const p of labels)if(p.xx-last>=90*unit){text(p.xx,y+h-4*unit,p.lon===0?'0':(p.lon>0?'ひがし':'にし')+Math.abs(p.lon),{'text-anchor':'middle','data-lon':p.lon});last=p.xx;}}
+  if(!spacing){text(x+3*unit,-3*unit,'せきどう 0ど',{fill:'#b51c2b'});text(px(0)+3*unit,y+15*unit,'けいど0ど',{fill:'#105aa6'});}
+  const starX=px(latlonJapan.lon),star=text(starX+14*unit,-latlonJapan.lat-8*unit,'★',{'font-size':21*unit,fill:'#d58400','data-japan':'true','text-anchor':'middle'});
+  if(intro){
+    const xx=px(30);line(xx,0,xx,-45,'#bd1a2a');text(xx+5*unit,-25,'↑きた');text(xx+5*unit,30,'↓みなみ');line(px(0),60,px(90),60,'#1760b2');text(px(45),55,'ひがし →',{'text-anchor':'middle'});text(px(-60),55,'← にし',{'text-anchor':'middle'});return;
+  }
+  if(q.kind==='D'){
+    for(let col=0;col<12;col++)for(let row=0;row<6;row++)for(const shift of [-360,0,360]){
+      const xx=-180+col*30+shift,yy=-90+row*30;if(xx+30<=x||xx>=x+w)continue;
+      const correct=latlonPhase==='review'&&col===q.answer.col&&row===q.answer.row,chosen=latlonChosen?.col===col&&latlonChosen?.row===row;
+      const e=append('rect',{x:xx,y:yy,width:30,height:30,fill:correct?'#71c14c':chosen?'#ed9b87':'transparent','fill-opacity':(correct||chosen)?0.65:1,stroke:correct?'#236b16':chosen?'#b33819':'#344b66','stroke-width':(correct||chosen?3:1)*unit,'data-cell':`${col}:${row}`,'data-correct-cell':String(correct),tabindex:latlonPhase==='answer'?0:-1,role:'button','aria-label':`${row+1}だんめ ${col+1}ばんめの ます`});
+      const choose=()=>answerLatlon({col,row});e.addEventListener('click',choose);e.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();choose();}});
+    }
+  }
+  const showPins=q.kind!=='D'||latlonPhase==='review',pinNodes=[],pinCircles=[];
+  if(showPins)for(const [i,c]of q.countries.entries()){
+    const xx=px(c.lon),yy=-c.lat;
+    const correct=latlonPhase==='review'&&c.iso2===q.target.iso2;
+    if(q.kind==='A'||correct)svg.querySelectorAll(`[data-iso="${c.iso3}"]`).forEach(e=>e.style.fill='#ffd35c');
+    const g=append('g',{'data-ll-pin':c.iso2,transform:`translate(${xx} ${yy})`,role:q.kind==='B'?'button':'img',tabindex:q.kind==='B'?0:-1,'aria-label':q.kind==='B'?['①','②','③','④'][i]:'この くにの ピン'});
+    pinNodes.push(g);pinCircles.push({x:xx,y:yy,r:12*unit});
+    g.append(svgEl('circle',{r:22*unit,fill:'transparent'}));g.append(svgEl('circle',{'data-pin-dot':'true',r:11*unit,fill:correct?'#7ed44c':'#fff3b5',stroke:'#243a25','stroke-width':2*unit}));
+    const t=svgEl('text',{y:4*unit,'text-anchor':'middle','font-size':13*unit,fill:'#10251a'});t.textContent=q.kind==='B'?String(i+1):'●';g.append(t);if(q.kind==='B'){const choose=()=>answerLatlon(i);g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();choose();}});}
+  }
+  if(latlonPhase==='review'){
+    const xx=px(q.target.lon),yy=-q.target.lat;line(x+3*unit,yy,xx,yy,'#9239a3',true);line(xx,yy,xx,y+h-16*unit,'#9239a3',true);
+    const lx=Math.max(x+70*unit,Math.min(x+w-70*unit,xx));
+    for(const t of layer.querySelectorAll('[data-lat]'))if(Math.abs(+t.getAttribute('y')-yy)<28*unit)t.remove();
+    for(const t of layer.querySelectorAll('[data-lon]'))if(Math.abs(+t.getAttribute('x')-lx)<90*unit)t.remove();
+    const placed=[],guide=(markup,attrs,isLat)=>{const f=append('foreignObject',{x,y,width:150*unit,height:40*unit,...attrs}),div=document.createElement('div');div.setAttribute('xmlns','http://www.w3.org/1999/xhtml');div.style.cssText=`font-size:${12*unit}px;color:#6d207e;line-height:1.8;white-space:nowrap;background:#ffffffed;width:max-content;max-width:100%`;div.innerHTML=markup;f.append(div);
+      const r=div.getBoundingClientRect(),scale=svg.getScreenCTM().a,size={w:r.width/scale,h:r.height/scale};
+      const positions=isLat?[{x:x+3*unit,y:yy-size.h-16*unit},{x:x+3*unit,y:yy+16*unit},{x:x+w-size.w-3*unit,y:yy-size.h-16*unit},{x:x+w-size.w-3*unit,y:yy+16*unit}]:[{x:lx-size.w/2,y:y+h-size.h-3*unit},{x:lx-size.w/2,y:y+3*unit},{x:lx-size.w-20*unit,y:y+h-size.h-3*unit},{x:lx+20*unit,y:y+h-size.h-3*unit}];
+      const p=llLabelPosition({x,y,w,h},size,pinCircles,placed,positions,unit);placed.push(p);for(const k of ['x','y'])f.setAttribute(k,p[k]);f.setAttribute('width',size.w);f.setAttribute('height',size.h);
+    };
+    guide(llLatText(q.rounded.lat),{'data-guide-lat':q.rounded.lat},true);
+    guide(q.rounded.lon===0?'けいど 0'+llR('度','ど'):llLonText(q.rounded.lon),{'data-guide-lon':q.rounded.lon},false);
+    // 既存の小ラベルも、ピンに重なる場合は間引く。
+    for(const t of layer.querySelectorAll('[data-lat],[data-lon]')){const b=t.getBBox();if(pinCircles.some(c=>{const dx=Math.max(b.x-c.x,0,c.x-b.x-b.width),dy=Math.max(b.y-c.y,0,c.y-b.y-b.height);return dx*dx+dy*dy<(c.r+2*unit)**2;}))t.remove();}
+  }
+  layer.append(star);
+  // 解説の線・ラベルよりピンを上に描く。
+  for(const g of pinNodes)layer.append(g);
+}
+$('latlonStart').onclick=startLatlon;$('latlonHelp').onclick=showLatlonIntro;$('latlonIntroClose').onclick=closeLatlonIntro;$('latlonNext').onclick=nextLatlon;$('latlonAgain').onclick=startLatlon;
+$('latlonChoices').onclick=e=>{const b=e.target.closest('[data-ll-answer]');if(b)answerLatlon(latlonQs[latlonIndex]?.kind==='A'?b.dataset.llAnswer:+b.dataset.llAnswer);};
+window.addEventListener('resize',()=>{if(['answer','review','intro'].includes(latlonPhase))llRenderMap();});
+// ===== T3 END =====
+      soundLabel();
+      renderHome();
+    </script>
+  </body>
+</html>

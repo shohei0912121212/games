@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>九九クラフト</title>
+<style>
+  :root { --bg:#3b2a1a; --panel:#f4e3b5; --ink:#0b1a10; --ok:#5cb85c; --ng:#e05d5d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.08) 46px 48px);
+         color:#fff; font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Meiryo",sans-serif; user-select:none; }
+  rt { font-size:.5em; }
+  .blk { box-shadow: inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.28); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:rgba(0,0,0,.3); }
+  header a, header button { color:#fff; text-decoration:none; font-size:1rem; background:none; border:2px solid #fff; padding:6px 10px; cursor:pointer; }
+  .total { font-size:1.3rem; font-weight:bold; }
+  main { max-width:900px; margin:0 auto; padding:14px; }
+  h1 { text-align:center; margin:8px 0 14px; font-size:2rem; text-shadow:3px 3px 0 #000; }
+  .panel { background:var(--panel); color:var(--ink); border:5px solid var(--ink); padding:16px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 10px; font-size:1.3rem; }
+  .btn { font:inherit; font-weight:bold; font-size:1.15rem; color:var(--ink); background:#fff; border:3px solid var(--ink);
+         padding:12px 14px; box-shadow:0 5px 0 var(--ink); cursor:pointer; }
+  .btn:active { transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  .btn.sel { background:#ffd24d; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+  .modes .btn { text-align:left; min-height:84px; }
+  .modes .btn small { display:block; font-weight:normal; font-size:.85rem; margin-top:4px; }
+  .dans { display:flex; flex-wrap:wrap; gap:10px; }
+  .dans .btn { min-width:64px; }
+  .best { font-size:.9rem; margin-top:10px; line-height:1.6; }
+
+  /* 問題画面 */
+  .qhead { display:flex; justify-content:space-between; font-size:1.1rem; margin-bottom:8px; }
+  .qbox { background:var(--panel); color:var(--ink); border:5px solid var(--ink); text-align:center; padding:18px 10px; position:relative; }
+  .expr { font-size:3.4rem; font-weight:bold; letter-spacing:.05em; }
+  .ans { display:inline-block; min-width:1.8em; border-bottom:6px solid var(--ink); color:#1d5fbf; }
+  .hole { display:inline-block; min-width:1.6em; border:5px dashed #1d5fbf; color:#1d5fbf; line-height:1.1; }
+  .sub { font-size:1.2rem; margin-top:6px; min-height:1.6em; }
+  .shake { animation:shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+  .okflash { background:#d8f5c9 !important; }
+  .ngflash { background:#fbd3d3 !important; }
+  .plus { position:absolute; right:18px; top:10px; font-size:1.6rem; font-weight:bold; color:#2e8b2e; animation:up .9s forwards; }
+  @keyframes up { from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-40px)} }
+
+  /* ブロックで みる */
+  .arr { display:inline-flex; flex-direction:column; gap:5px; margin:6px auto 4px; }
+  .row { display:flex; align-items:center; gap:4px; }
+  .row .lab { width:3.4em; text-align:right; padding-right:6px; font-size:.95rem; }
+  .cube { width:30px; height:30px; background:#7ed957; cursor:pointer; }
+  .cube.mark { background:#ffd24d; }
+
+  /* キーパッド */
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:380px; margin:16px auto 0; }
+  .pad .btn { font-size:1.8rem; padding:12px 0; }
+  .pad .ok { background:#7ed957; }
+  .pad .del { background:#f2b5b5; }
+
+  /* キャラ */
+  .buddy { display:flex; align-items:center; gap:12px; justify-content:center; margin:12px 0; }
+  .face { width:54px; height:54px; background:#e8a33d; position:relative; flex:none; }
+  .face::before, .face::after { content:""; position:absolute; top:16px; width:9px; height:11px; background:#0b1a10; }
+  .face::before { left:12px; } .face::after { right:12px; }
+  .face i { position:absolute; left:17px; bottom:10px; width:20px; height:6px; background:#0b1a10; }
+  .say { background:#fff; color:var(--ink); border:3px solid var(--ink); padding:8px 12px; font-size:1.1rem; font-weight:bold; }
+
+  .result { text-align:center; }
+  .result .big { font-size:2.6rem; font-weight:bold; margin:6px 0; }
+  .hidden { display:none !important; }
+  /* T18: タップする場所は44px以上。 */
+  button, a.btn, header a { min-width:44px; min-height:44px; }
+  a.btn, header a { display:inline-flex; align-items:center; justify-content:center; }
+  header a, header button { flex-shrink:0; }
+  .cube { width:44px; height:44px; flex-shrink:0; }
+  @media (max-width:520px) {
+    .arr { display:flex; max-width:100%; }
+    .row { flex-wrap:wrap; padding:2px; border:1px solid #866b40; }
+    .row .lab { width:100%; text-align:left; }
+    .expr { font-size:2.4rem; }
+  }
+  @media (min-width:521px) and (max-height:640px) {
+    header { padding:4px 14px; }
+    main { padding:3px 14px; }
+    .qhead { align-items:center; margin-bottom:4px; }
+    .qbox { padding:6px; }
+    .pad { gap:6px; margin-top:8px; }
+    .pad .btn { padding:4px 0; min-height:48px; }
+    #quiz:has(.arr) { display:grid; grid-template-columns:minmax(0,1fr) 200px; gap:4px 10px; }
+    #quiz:has(.arr) .qhead { grid-column:1 / -1; margin:0; }
+    #quiz:has(.arr) .qbox { padding:2px; }
+    #quiz:has(.arr) .pad { width:100%; margin:0; align-self:center; }
+    #quiz:has(.arr) .arr { display:flex; width:max-content; gap:0; margin:0 auto; }
+    #quiz:has(.arr) .row { gap:0; }
+    #quiz:has(.arr) .lab { width:28px; padding:0; font-size:.8rem; }
+    #quiz:has(.arr) #qvisual > div:first-child { font-size:1rem!important; line-height:20px; }
+    #quiz:has(.arr) #qvisual > div:nth-child(2) { font-size:.75rem!important; line-height:16px; }
+    #quiz:has(.arr) .expr { font-size:1.35rem; line-height:26px; }
+    #quiz:has(.arr) .ans { border-bottom-width:3px; }
+    #quiz:has(.arr) .sub { font-size:.8rem; line-height:16px; min-height:16px; margin:0; }
+  }
+
+/* T25 G1: 600px幅より大きい画面だけ、選択の箱を左右に並べる。文字サイズは維持。 */
+@media(min-width:601px){
+ #menu:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+ #menu>h1{grid-column:1;grid-row:1;align-self:center;margin:8px 0}
+ #menu>.buddy{grid-column:2;grid-row:1;margin:0}
+ #menu>.panel{margin-bottom:0;padding:8px;min-width:0}
+ #menu>.panel h2{margin-bottom:10px}
+ #menu .modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #menu .modes .btn{padding:10px;min-width:0;word-break:keep-all;overflow-wrap:normal}
+ #menu .modes .btn small{word-break:normal;overflow-wrap:anywhere}
+ #menu .levels{flex-direction:column;align-items:stretch}
+ #menu .dans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #menu .dans .btn{min-width:0;padding:6px 2px}
+ #menu>div:last-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="../index.html">← しまメニュー</a>
+  <span class="total">🧱 <span id="total">0</span></span>
+  <button id="snd">🔊</button>
+</header>
+
+<main>
+  <!-- ===== メニュー ===== -->
+  <section id="menu">
+    <h1><ruby>九九<rt>くく</rt></ruby>クラフト</h1>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say" id="hello">せいかいで ブロックが もらえるよ！</div></div>
+
+    <div class="panel">
+      <h2>① あそびかたを えらぶ</h2>
+      <div class="modes">
+        <button class="btn" data-mode="practice">📘 れんしゅう<small>まちがえた もんだいは もういちど でるよ</small></button>
+        <button class="btn" data-mode="time">⏱️ タイムアタック<small>10もんの タイムを はかる</small></button>
+        <button class="btn" data-mode="hole">🕳️ あなうめ<small>□ × 4 ＝ 28 の □ は？</small></button>
+        <button class="btn" data-mode="block">🧱 ブロックで みる<small>なんこずつ いくつぶん？</small></button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>② だんを えらぶ</h2>
+      <div class="dans" id="dans"></div>
+      <div class="best" id="best"></div>
+    </div>
+
+    <div style="text-align:center"><button class="btn" id="start" style="font-size:1.5rem;padding:14px 40px;background:#7ed957">スタート！</button></div>
+  </section>
+
+  <!-- ===== 問題 ===== -->
+  <section id="quiz" class="hidden">
+    <div class="qhead"><span id="qnum"></span><span id="timer"></span><button class="btn" id="quit" style="font-size:.9rem;padding:4px 10px;box-shadow:none">やめる</button></div>
+    <div class="qbox" id="qbox">
+      <div id="qvisual"></div>
+      <div class="expr" id="expr"></div>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+  <!-- ===== けっか ===== -->
+  <section id="result" class="hidden">
+    <div class="panel result">
+      <h2 id="rtitle">けっか</h2>
+      <div class="big" id="rscore"></div>
+      <div id="rdetail" style="font-size:1.2rem;line-height:1.8"></div>
+    </div>
+    <div class="buddy"><div class="face blk"><i></i></div><div class="say" id="rsay"></div></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="again" style="background:#7ed957">もういちど</button>
+      <button class="btn" id="tomenu">えらびなおす</button>
+      <a class="btn" href="../index.html" style="text-decoration:none">しまメニューで いえを みる</a>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// 設定
+// ============================================================
+const SAVE_KEY = "manabi_craft_v1";   // 島メニューと共通
+const QUESTIONS = 10;                 // 1回の問題数
+const BONUS_PERFECT = 5;              // タイムアタック全問正解のボーナス
+const BONUS_BEST = 5;                 // ベスト記録更新のボーナス
+const PRAISE = ["すごい！", "ナイス！", "その ちょうし！", "てんさい！", "かんぺき！", "やるね！"];
+
+// ============================================================
+// 保存データ
+// ============================================================
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+function save(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {} }
+function data() { const d = load(); d.blocks ??= 0; d.kuku ??= { best:{}, miss:{} }; d.kuku.best ??= {}; d.kuku.miss ??= {}; return d; }
+function addBlocks(n) { const d = data(); d.blocks += n; save(d); showTotal(); }
+function showTotal() { document.getElementById("total").textContent = data().blocks; }
+
+// ============================================================
+// 音（Web Audio のピコ音）
+// ============================================================
+let soundOn = (load().sound ?? true);
+let actx = null;
+function beep(freqs) {
+  if (!soundOn) return;
+  try {
+    actx ??= new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.06, actx.currentTime + i * 0.09);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.09 + 0.12);
+      o.connect(g); g.connect(actx.destination);
+      o.start(actx.currentTime + i * 0.09); o.stop(actx.currentTime + i * 0.09 + 0.13);
+    });
+  } catch (e) {}
+}
+const SND_OK = [880, 1320], SND_NG = [220, 160], SND_END = [660, 880, 1100, 1320];
+const sndBtn = document.getElementById("snd");
+sndBtn.textContent = soundOn ? "🔊" : "🔇";
+sndBtn.onclick = () => { soundOn = !soundOn; sndBtn.textContent = soundOn ? "🔊" : "🔇"; const d = load(); d.sound = soundOn; save(d); };
+
+// ============================================================
+// メニュー
+// ============================================================
+let mode = "practice", dan = "all";
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function missKeys() { return Object.keys(data().kuku.miss).filter(k => data().kuku.miss[k] > 0); }
+
+function renderMenu() {
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("sel", b.dataset.mode === mode));
+  const dans = $("dans"); dans.innerHTML = "";
+  const opts = [1,2,3,4,5,6,7,8,9].map(n => ({ v:n, label:`${n}のだん` }));
+  opts.push({ v:"all", label:"ぜんぶ" });
+  const mk = missKeys().length;
+  opts.push({ v:"miss", label:`にがて（${mk}）`, disabled: mk === 0 });
+  if (dan === "miss" && mk === 0) dan = "all";
+  opts.forEach(o => {
+    const b = document.createElement("button");
+    b.className = "btn" + (dan === o.v ? " sel" : "");
+    b.textContent = o.label; b.disabled = !!o.disabled;
+    b.onclick = () => { dan = o.v; renderMenu(); };
+    dans.appendChild(b);
+  });
+  // ベスト記録
+  const best = data().kuku.best;
+  const items = Object.keys(best).sort().map(k => `${k === "all" ? "ぜんぶ" : k + "のだん"}：${(best[k] / 1000).toFixed(1)}びょう`);
+  $("best").innerHTML = mode === "time"
+    ? "⏱️ ベストきろく（ぜんもん せいかいの とき）<br>" + (items.length ? items.join("　") : "まだ ないよ")
+    : "";
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { mode = b.dataset.mode; renderMenu(); });
+
+// ============================================================
+// 問題づくり
+// ============================================================
+function pool() {
+  if (dan === "miss") return missKeys().map(k => { const [a, b] = k.split("x").map(Number); return { a, b }; });
+  const as = dan === "all" ? [1,2,3,4,5,6,7,8,9] : [dan];
+  const p = [];
+  as.forEach(a => { for (let b = 1; b <= 9; b++) p.push({ a, b }); });
+  return p;
+}
+function makeQuestions() {
+  let p = pool();
+  if (mode === "block") p = p.filter(q => q.a >= 2 && q.b >= 2).length ? p.filter(q => q.a >= 2 && q.b >= 2) : p;
+  let qs = [];
+  while (qs.length < QUESTIONS) qs = qs.concat(shuffle(p.slice()));
+  qs = qs.slice(0, QUESTIONS).map(q => ({ ...q, hole: Math.random() < 0.5 ? "a" : "b", retry:false }));
+  return qs;
+}
+
+// ============================================================
+// 問題画面
+// ============================================================
+let qs = [], qi = 0, input = "", okCount = 0, ngCount = 0, earned = 0, t0 = 0, timerId = null, locked = false, firstTotal = 0;
+
+function start() {
+  if (document.activeElement) document.activeElement.blur();
+  qs = makeQuestions(); qi = 0; okCount = 0; ngCount = 0; earned = 0; firstTotal = qs.length;
+  $("menu").classList.add("hidden"); $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  clearInterval(timerId); $("timer").textContent = "";
+  if (mode === "time") {
+    t0 = performance.now();
+    timerId = setInterval(() => $("timer").textContent = "⏱️ " + ((performance.now() - t0) / 1000).toFixed(1) + "びょう", 100);
+  }
+  show();
+}
+
+function answerOf(q) { return mode === "hole" ? q[q.hole] : q.a * q.b; }
+
+function show() {
+  const q = qs[qi]; input = ""; locked = false;
+  $("qnum").textContent = `${qi + 1} / ${qs.length} もん`;
+  $("sub").textContent = q.retry ? "🔁 さっき まちがえた もんだい" : "";
+  $("qbox").classList.remove("okflash", "ngflash");
+  const vis = $("qvisual"); vis.innerHTML = "";
+  if (mode === "block") {
+    vis.innerHTML = `<div style="font-size:1.25rem;font-weight:bold">${q.a}こずつ ${q.b}つぶん。ぜんぶで なんこ？</div>
+                     <div style="font-size:.85rem">（ブロックを タッチすると しるしが つくよ）</div>`;
+    const arr = document.createElement("div"); arr.className = "arr";
+    for (let r = 0; r < q.b; r++) {
+      const row = document.createElement("div"); row.className = "row";
+      row.innerHTML = `<span class="lab">${q.a}こ</span>`;
+      for (let c = 0; c < q.a; c++) {
+        const cube = document.createElement("div"); cube.className = "cube blk";
+        cube.onclick = () => cube.classList.toggle("mark");
+        row.appendChild(cube);
+      }
+      arr.appendChild(row);
+    }
+    vis.appendChild(arr);
+  }
+  drawExpr();
+}
+
+function drawExpr(reveal) {
+  const q = qs[qi];
+  const v = input === "" ? "&nbsp;" : input;
+  let html;
+  if (mode === "hole") {
+    const A = q.hole === "a" ? `<span class="hole">${reveal ?? v}</span>` : q.a;
+    const B = q.hole === "b" ? `<span class="hole">${reveal ?? v}</span>` : q.b;
+    html = `${A} × ${B} ＝ ${q.a * q.b}`;
+  } else if (mode === "block") {
+    html = `ぜんぶで <span class="ans">${reveal ?? v}</span> こ`;
+  } else {
+    html = `${q.a} × ${q.b} ＝ <span class="ans">${reveal ?? v}</span>`;
+  }
+  $("expr").innerHTML = html;
+}
+
+function press(k) {
+  if (locked) return;
+  if (k === "del") input = input.slice(0, -1);
+  else if (k === "ok") return judge();
+  else if (input.length < 2) input = (input === "0" ? "" : input) + k;
+  drawExpr();
+}
+
+function judge() {
+  if (input === "") return;
+  locked = true;
+  const q = qs[qi], key = q.a + "x" + q.b;
+  const d = data();
+  if (Number(input) === answerOf(q)) {
+    okCount++; earned++;
+    if (d.kuku.miss[key]) { d.kuku.miss[key]--; if (d.kuku.miss[key] <= 0) delete d.kuku.miss[key]; }
+    d.blocks += 1; save(d); showTotal();
+    beep(SND_OK);
+    $("qbox").classList.add("okflash");
+    $("sub").textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    const p = document.createElement("div"); p.className = "plus"; p.textContent = "+1🧱"; $("qbox").appendChild(p);
+    setTimeout(() => p.remove(), 900);
+    if (mode === "block") $("sub").textContent += `　${q.a} × ${q.b} ＝ ${q.a * q.b}`;
+    setTimeout(next, mode === "block" ? 1300 : 650);
+  } else {
+    ngCount++;
+    d.kuku.miss[key] = (d.kuku.miss[key] || 0) + 1; save(d);
+    beep(SND_NG);
+    $("qbox").classList.add("ngflash", "shake");
+    setTimeout(() => $("qbox").classList.remove("shake"), 400);
+    drawExpr(answerOf(q));
+    $("sub").textContent = `こたえは ${answerOf(q)}（${q.a} × ${q.b} ＝ ${q.a * q.b}）`;
+    if (mode === "practice" && !q.retry) qs.push({ ...q, retry:true });
+    setTimeout(next, 1800);
+  }
+}
+
+function next() {
+  qi++;
+  if (qi < qs.length) show(); else finish();
+}
+
+// ============================================================
+// けっか
+// ============================================================
+function finish() {
+  clearInterval(timerId);
+  $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+  beep(SND_END);
+  const d = data();
+  let detail = "", say = "";
+  if (mode === "time") {
+    const ms = performance.now() - t0;
+    const perfect = ngCount === 0;
+    $("rtitle").textContent = "⏱️ タイムアタック けっか";
+    $("rscore").textContent = (ms / 1000).toFixed(1) + " びょう";
+    detail = `せいかい ${okCount} / ${firstTotal}`;
+    if (perfect) {
+      earned += BONUS_PERFECT; d.blocks += BONUS_PERFECT;
+      detail += `<br>ぜんもん せいかい ボーナス +${BONUS_PERFECT}🧱`;
+      const old = d.kuku.best[dan];
+      if (dan !== "miss" && (old === undefined || ms < old)) {
+        d.kuku.best[dan] = Math.round(ms);
+        earned += BONUS_BEST; d.blocks += BONUS_BEST;
+        detail += `<br>🏆 ベストきろく こうしん！ +${BONUS_BEST}🧱` + (old !== undefined ? `（まえは ${(old / 1000).toFixed(1)}びょう）` : "");
+        say = "しんきろく！ すごすぎる！";
+      } else if (old !== undefined) {
+        detail += `<br>ベストは ${(old / 1000).toFixed(1)}びょう`;
+        say = "ぜんもん せいかい！ つぎは きろく こうしんだ！";
+      }
+    } else {
+      say = "まちがえた もんだいは 「にがて」で れんしゅうできるよ";
+      detail += "<br>ぜんもん せいかいで きろくに のこるよ";
+    }
+    save(d);
+  } else {
+    $("rtitle").textContent = "けっか";
+    $("rscore").textContent = `${okCount} もん せいかい！`;
+    if (ngCount) detail = `まちがい ${ngCount}かい`;
+    say = ngCount === 0 ? "ぜんもん いっぱつ せいかい！ てんさい！" : "さいごまで よく がんばったね！";
+  }
+  $("rdetail").innerHTML = detail + `<br>もらった ブロック：<b>${earned}こ</b>（ぜんぶで ${d.blocks}こ）`;
+  $("rsay").textContent = say;
+  showTotal();
+}
+
+function toMenu() {
+  clearInterval(timerId);
+  $("quiz").classList.add("hidden"); $("result").classList.add("hidden"); $("menu").classList.remove("hidden");
+  renderMenu();
+}
+
+// ============================================================
+// キーパッド・キーボード
+// ============================================================
+["7","8","9","4","5","6","1","2","3","del","0","ok"].forEach(k => {
+  const b = document.createElement("button");
+  b.className = "btn" + (k === "ok" ? " ok" : k === "del" ? " del" : "");
+  b.textContent = k === "ok" ? "OK" : k === "del" ? "けす" : k;
+  b.onclick = () => press(k);
+  $("pad").appendChild(b);
+});
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hidden")) return;
+  if (/^[0-9]$|^Backspace$|^Enter$/.test(e.key)) e.preventDefault();  // ボタンの二重反応を防ぐ
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key === "Backspace") press("del");
+  else if (e.key === "Enter") press("ok");
+});
+
+$("start").onclick = start;
+$("again").onclick = start;
+$("tomenu").onclick = toMenu;
+$("quit").onclick = toMenu;
+showTotal(); renderMenu();
+</script>
+</body>
+</html>

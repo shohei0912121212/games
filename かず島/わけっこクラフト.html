@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>わけっこクラフト</title>
+    <style>
+:root  {
+  --bg:#3b2a1a;
+  --panel:#f4e3b5;
+  --ink:#0b1a10
+}
+*  {
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent
+}
+body  {
+  margin:0;
+  background:var(--bg) repeating-linear-gradient(90deg,transparent 0 46px,#0001 46px 48px);
+  color:white;
+  font-family:"BIZ UDPGothic","Meiryo",sans-serif
+}
+rt  {
+  font-size:.5em
+}
+.blk  {
+  box-shadow:inset -3px -3px #0004,inset 3px 3px #fff4
+}
+button,a  {
+  touch-action:manipulation
+}
+button  {
+  font:inherit
+}
+button:focus-visible,a:focus-visible  {
+  outline:3px solid #2468c5;
+  outline-offset:2px
+}
+header  {
+  height:56px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:6px 12px;
+  background:#0004
+}
+header a,header button  {
+  min-height:44px;
+  border:2px solid white;
+  background:none;
+  color:white;
+  text-decoration:none;
+  padding:8px;
+  cursor:pointer
+}
+.total  {
+  font-size:1.3rem;
+  font-weight:bold
+}
+main  {
+  max-width:1000px;
+  margin:auto;
+  padding:10px
+}
+.panel  {
+  border:4px solid var(--ink);
+  background:var(--panel);
+  color:var(--ink);
+  padding:12px
+}
+.btn  {
+  min-height:44px;
+  padding:7px 10px;
+  font-weight:bold;
+  color:var(--ink);
+  background:white;
+  border:3px solid var(--ink);
+  box-shadow:0 3px var(--ink);
+  cursor:pointer
+}
+.btn:active  {
+  transform:translateY(2px);
+  box-shadow:0 1px var(--ink)
+}
+.btn:disabled  {
+  opacity:.45;
+  cursor:default
+}
+.btn.sel  {
+  background:#ffd24d
+}
+[hidden]  {
+  display:none!important
+}
+.row  {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap
+}
+h1  {
+  text-align:center;
+  font-size:1.9rem;
+  margin:10px 0 18px
+}
+h2  {
+  font-size:1.2rem;
+  margin:0 0 12px
+}
+.modes  {
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:14px;
+  margin:18px 0
+}
+.modes .btn  {
+  text-align:left;
+  min-height:110px
+}
+.btn small  {
+  display:block;
+  font-weight:normal;
+  font-size:.85rem;
+  margin-top:6px;
+  line-height:1.5
+}
+.back  {
+  margin-bottom:16px
+}
+.levels  {
+  display:grid;
+  gap:14px;
+  max-width:550px;
+  margin:auto
+}
+.levels .btn  {
+  text-align:left
+}
+.big  {
+  font-size:2rem;
+  font-weight:bold
+}
+.result  {
+  text-align:center
+}
+.notice  {
+  background:#7c3030;
+  padding:8px;
+  text-align:center
+}
+#quiz  {
+  height:calc(100dvh - 76px);
+  min-height:490px;
+  display:flex;
+  flex-direction:column;
+  gap:7px
+}
+.qhead  {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:44px
+}
+.play  {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 236px;
+  gap:12px;
+  flex:1;
+  min-height:0
+}
+.left  {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-height:0
+}
+#prompt  {
+  margin:0;
+  text-align:center;
+  line-height:1.6;
+  font-size:1.1rem;
+  padding:8px;
+  min-height:64px
+}
+.drawing  {
+  padding:6px;
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center
+}
+#scene  {
+  width:100%;
+  flex:1;
+  min-height:0;
+  max-height:290px
+}
+#equations  {
+  text-align:center;
+  font-size:1.2rem;
+  line-height:1.65;
+  font-weight:bold;
+  min-height:62px
+}
+#equations:empty  {
+  display:none
+}
+.side  {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0
+}
+.fields  {
+  display:flex;
+  gap:6px
+}
+.fields>.btn  {
+  flex:1;
+  min-width:0;
+  min-height:66px;
+  box-shadow:none;
+  padding:4px
+}
+.fields strong  {
+  display:block;
+  color:#1d5fbf;
+  font-size:1.6rem
+}
+.fields span  {
+  font-size:.85rem
+}
+.pad  {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px
+}
+.pad .btn  {
+  min-height:44px;
+  font-size:1.3rem;
+  padding:5px
+}
+.pad .ok  {
+  background:#9cda78
+}
+.pad .del  {
+  background:#edb0a4
+}
+.tools  {
+  min-height:44px
+}
+.tools .btn  {
+  font-size:.9rem;
+  flex:1;
+  padding:5px
+}
+#message  {
+  margin:0;
+  font-size:.95rem;
+  line-height:1.5;
+  min-height:44px;
+  padding:7px
+}
+#next  {
+  min-height:46px;
+  background:#ffd24d
+}
+#hintBtn  {
+  font-size:.95rem
+}
+#hintText  {
+  padding:5px;
+  text-align:center;
+  font-size:1rem
+}
+#next  {
+  margin-top:auto
+}
+.meaning  {
+  text-align:center;
+  font-size:.85rem;
+  margin:4px 0
+}
+@media(max-width:600px)  {
+  .modes  {
+    grid-template-columns:1fr
+  }
+  .modes .btn  {
+    min-height:80px
+  }
+  #quiz  {
+    height:auto;
+    min-height:0
+  }
+  .play  {
+    grid-template-columns:1fr
+  }
+  .drawing  {
+    height:auto;
+    flex:none
+  }
+  #scene  {
+    height:auto;
+    max-height:none;
+    flex:none
+  }
+  #prompt  {
+    font-size:1rem
+  }
+  .side  {
+    gap:10px
+  }
+  .pad .btn  {
+    min-height:50px
+  }
+  .fields>.btn  {
+    min-height:62px
+  }
+  #message  {
+    min-height:0
+  }
+  .meaning  {
+    font-size:.8rem
+  }
+}
+
+/* T25 G2 */
+header #sound{min-width:44px;min-height:44px}
+</style>
+  </head>
+  <body>
+    <header>
+      <a href="../index.html">← しまメニュー</a><span class="total">🧱 <span id="total">0</span></span><button id="sound" aria-label="おとの きりかえ">🔊</button>
+    </header>
+    <div id="notice" class="notice" hidden>
+      ほぞんできません。この がめんの あいだだけ きろくが のこるよ。
+    </div>
+    <main>
+      <section id="home">
+        <h1>
+          🤝 わけっこクラフト
+        </h1>
+        <div class="panel blk">
+          おなじ かずずつ わけてみよう！<br>せいかい +1🧱、10もん ぜんぶ せいかいで さらに +5🧱。
+        </div>
+        <div class="modes" id="modes">
+        </div>
+      </section>
+      <section id="difficulty" hidden>
+        <button class="btn back" data-home>← もどる</button>
+        <h1 id="modeTitle">
+        </h1>
+        <div class="levels" id="levels">
+        </div>
+      </section>
+      <section id="quiz" hidden>
+        <div class="qhead">
+          <span id="qnum"></span><span id="score"></span><button class="btn" id="quit">やめる</button>
+        </div>
+        <div class="play">
+          <div class="left">
+            <h2 id="prompt" class="panel">
+            </h2>
+            <div class="drawing panel">
+              <svg id="scene" viewBox="0 0 510 238" role="img" aria-label="ブロックを わけた ず"></svg>
+              <div id="equations">
+              </div>
+            </div>
+            <div class="row tools" id="distributeTools">
+              <button class="btn" id="distribute"></button><button class="btn" id="undo">もどす</button>
+            </div>
+          </div>
+          <div class="side">
+            <div class="fields">
+              <button class="btn sel" id="quotient"><span id="answerLabel"></span><strong id="qvalue">□</strong></button><button class="btn" id="remainder"><span>あまり</span><strong id="rvalue">□</strong></button>
+            </div>
+            <div id="pad" class="pad">
+            </div>
+            <button class="btn" id="hintBtn">💡 ヒント</button>
+            <div class="panel" id="hintText" hidden>
+            </div>
+            <p id="message" class="panel" role="status" aria-live="polite">
+              □を タップして、すうじを いれよう。
+            </p>
+            <button class="btn" id="next" hidden>つぎへ →</button>
+          </div>
+        </div>
+      </section>
+      <section id="result" class="result" hidden>
+        <div class="panel">
+          <h2>
+            わけっこの けっか
+          </h2>
+          <p class="big" id="resultScore">
+          </p>
+          <p id="resultDetail">
+          </p>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" id="again">もう いちど</button><button class="btn" data-home>ホーム</button>
+        </div>
+      </section>
+    </main>
+    <script>
+'use strict';
+
+// ===== 問題生成：DOM非依存 =====
+const MODES={
+  share:{
+    name:'🤝 みんなで わける',
+    note:'おなじ かずずつ。1人 なんこ？'
+  },
+  bag:{
+    name:'🎒 ふくろづめ',
+    note:'きまった かずずつ。なんふくろ？'
+  },
+  calc:{
+    name:'✏️ しきで チャレンジ',
+    note:'九九を つかって かんがえよう'
+  }
+};
+const LEVELS={
+  1:{
+    name:'🌱 かんたん',
+    maxD:5,
+    maxQ:5,
+    note:'あまり なし'
+  },
+  2:{
+    name:'🌍 ふつう',
+    maxD:9,
+    maxQ:9,
+    note:'あまり なし'
+  },
+  3:{
+    name:'🔥 むずかしい',
+    maxD:9,
+    maxQ:9,
+    note:'あまりも いれよう（0の ときも）'
+  }
+};
+
+// 配列を複製してシャッフルする。
+function shuffled(a, rng=Math.random){
+  a=a.slice();
+  for(let i=a.length-1; i>0; i--){
+    const j=Math.floor(rng()*(i+1));
+    [a[i], a[j]]=[a[j], a[i]];
+  }
+  return a;
+}
+
+// 難易度の範囲から、式が重ならない10問を作る。
+function makeRound(mode, level, rng=Math.random){
+  if(!MODES[mode]||!LEVELS[level])throw Error('モード・むずかしさが ちがいます');
+  const conf=LEVELS[level],
+  exact=[],
+  remainder=[];
+  for(let d=2; d<=conf.maxD; d++)for(let q=1; q<=conf.maxQ; q++)for(let r=0; r<(+level===3?d:1); r++){
+    const item={
+      n:d*q+r,
+      d,
+      q,
+      r
+    };
+    (r?remainder:exact).push(item);
+  }
+  return shuffled(+level===3?[...shuffled(remainder, rng).slice(0, 7), ...shuffled(exact, rng).slice(0, 3)]:shuffled(exact, rng).slice(0, 10), rng);
+}
+
+// 2人だけは「ふたり」と読む。
+function peopleCount(n){
+  return n===2?'<ruby>2人<rt>ふたり</rt></ruby>':n+'<ruby>人<rt>にん</rt></ruby>';
+}
+
+// ===== 保存・共通UI =====
+const $=id=>document.getElementById(id), SAVE_KEY='manabi_craft_v1';
+let memory=null;
+
+// 共有記録を読み、保存に失敗した場合は画面内の記録を使う。
+function load(){
+  if(memory)return structuredClone(memory);
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY));
+    return d&&typeof d==='object'&&!Array.isArray(d)?d:{};
+  } catch(e){
+    return {};
+  }
+}
+
+// このアプリの保存欄だけを補い、他の記録を残す。
+function data(){
+  const d=load();
+  d.blocks??=0;
+  d.kazu??={};
+  d.kazu.wakekko??={
+    level:1,
+    best:{}
+  };
+  d.kazu.wakekko.best??={};
+  return d;
+}
+
+// 共有記録を保存する。失敗時は画面で案内する。
+function save(d){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    memory=null;
+    $('notice').hidden=true;
+  } catch(e){
+    memory=structuredClone(d);
+    $('notice').hidden=false;
+  }
+}
+
+// 共通のブロック数を表示する。
+function showTotal(){
+  $('total').textContent=data().blocks;
+}
+
+// 現在の音設定を表示する。
+function soundLabel(){
+  $('sound').textContent=load().sound===false?'🔇':'🔊';
+}
+let audio=null;
+
+// 正誤の効果音。
+function beep(ok){
+  if(load().sound===false)return;
+  try{
+    audio??=new(window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    const o=audio.createOscillator(),
+    g=audio.createGain(),
+    t=audio.currentTime;
+    o.type='square';
+    o.frequency.value=ok?880:220;
+    g.gain.setValueAtTime(.04, t);
+    g.gain.exponentialRampToValueAtTime(.001, t+.16);
+    o.connect(g);
+    g.connect(audio.destination);
+    o.start(t);
+    o.stop(t+.17);
+  } catch(e){}
+}
+let mode='share', level=1, questions=[], index=0, score=0, earned=0, phase='home', distributed=0, active='q', values={
+  q:'',
+  r:''
+};
+
+// 対象の画面だけを表示する。
+function view(id){
+  for(const s of ['home', 'difficulty', 'quiz', 'result'])$(s).hidden=s!==id;
+  window.scrollTo(0, 0);
+}
+
+// ホームへ戻る。
+function home(){
+  phase='home';
+  view('home');
+  showTotal();
+}
+
+// モード選択後に、難易度とベストを表示する。
+function chooseMode(m){
+  mode=m;
+  phase='difficulty';
+  $('modeTitle').textContent=MODES[m].name;
+  $('levels').innerHTML=Object.entries(LEVELS).map(([n, c])=>'<button class="btn'+(+n===data().kazu.wakekko.level?' sel':'')+'" data-level="'+n+'">'+c.name+'<small>'+c.note+' ／ ベスト '+(data().kazu.wakekko.best[m+':'+n]||0)+'/10もん</small></button>').join('');
+  view('difficulty');
+}
+
+// 10問のラウンドを開始する。
+function start(l=level){
+  level=+l;
+  questions=makeRound(mode, level);
+  index=0;
+  score=0;
+  earned=0;
+  const d=data();
+  d.kazu.wakekko.level=level;
+  save(d);
+  view('quiz');
+  showQuestion();
+}
+
+// 入力と配布の状態をリセットして次の問題を描く。
+function showQuestion(){
+  phase='answer';
+  distributed=0;
+  active='q';
+  values={
+    q:'',
+    r:''
+  };
+  $('qnum').textContent='もんだい '+(index+1)+' / 10';
+  $('score').textContent='◎ '+score;
+  const q=questions[index];
+  $('prompt').innerHTML=mode==='share'?'ブロック '+q.n+'こを '+peopleCount(q.d)+'で おなじ かずずつ。<br><ruby>1人<rt>ひとり</rt></ruby> なんこ？':mode==='bag'?'ブロック '+q.n+'こを '+q.d+'こずつ ふくろに。<br>ふくろは なんこ？':q.n+' ÷ '+q.d+' ＝ □'+(level===3?' あまり □':'');
+  $('answerLabel').innerHTML=mode==='share'?'<ruby>1人<rt>ひとり</rt></ruby> なんこ':mode==='bag'?'ふくろ なんこ':'こたえ';
+  $('remainder').hidden=level!==3;
+  $('distributeTools').hidden=mode==='calc';
+  $('distribute').textContent=mode==='share'?'1まわり くばる':'1ふくろ つめる';
+  $('hintBtn').hidden=mode!=='calc';
+  $('hintText').hidden=true;
+  $('next').hidden=true;
+  $('message').textContent='□を タップして、すうじを いれよう。';
+  $('equations').textContent='';
+  render();
+}
+
+// 画面の数字・消去・OKを処理する。
+function input(key){
+  if(phase!=='answer')return;
+  if(key==='ok'){
+    judge();
+    return;
+  }
+  if(key==='del')values[active]=values[active].slice(0, -1);
+  else if(values[active].length<2)values[active]+=key;
+  renderFields();
+}
+
+// 入力中の欄とボタンの有効状態を更新する。
+function renderFields(){
+  $('qvalue').textContent=values.q||'□';
+  $('rvalue').textContent=values.r||'□';
+  $('quotient').classList.toggle('sel', active==='q');
+  $('remainder').classList.toggle('sel', active==='r');
+  for(const b of $('pad').children)b.disabled=phase!=='answer';
+  $('quotient').disabled=phase!=='answer';
+  $('remainder').disabled=phase!=='answer';
+}
+
+// 1回分を配る、または戻す。
+function distribute(delta){
+  if(phase!=='answer'||mode==='calc')return;
+  distributed=Math.max(0, Math.min(questions[index].q, distributed+delta));
+  render();
+}
+
+// 同じブロックを山から人／袋へ移す。全体の個数は常に保存する。
+
+// ブロックの総数を保ち、人や袋ごとの図を作る。
+function scene(q, review){
+  const narrow=matchMedia('(max-width:600px)').matches;
+  $('scene').setAttribute('viewBox', narrow?'0 0 320 180':'0 0 510 238');
+  if(mode==='calc'&&!review)return'<text x="'+(narrow?160:255)+'" y="'+(narrow?80:110)+'" text-anchor="middle" font-size="24">'+q.n+' ÷ '+q.d+' ＝ □</text><text x="'+(narrow?160:255)+'" y="'+(narrow?125:155)+'" text-anchor="middle" font-size="16">くくで かんがえてみよう</text>';
+  const steps=review?q.q:distributed,
+  count=mode==='share'?q.d:steps,
+  per=mode==='share'?steps:q.d,
+  left=q.n-steps*q.d;
+  const unit=narrow?14:12, blockSize=narrow?12:10;
+  const groupTop=narrow?Math.max(80, 42+Math.ceil(left/20)*unit):14;
+  const height=narrow?groupTop+Math.max(1,Math.ceil(count/2))*80+8:238;
+  $('scene').setAttribute('viewBox', narrow?'0 0 320 '+height:'0 0 510 238');
+  let svg='<text x="70" y="22" text-anchor="middle" font-size="15">'+(review?'あまり':'のこり')+' '+left+'こ</text>';
+  const blocks=(n, x, y, cols, rem=false)=>Array.from({
+    length:n
+  }, (_, i)=>'<rect data-block="1" '+(rem?'class="remainder" ':'')+'x="'+(x+i%cols*unit)+'" y="'+(y+Math.floor(i/cols)*unit)+'" width="'+blockSize+'" height="'+blockSize+'" fill="'+(rem?'#eb9b56':'#7ed957')+'" stroke="#224a2f"/>').join('');
+  svg+=blocks(left, 12, 36, narrow?20:10, review||left<q.d);
+  if(!count)svg+='<text x="'+(narrow?160:315)+'" y="'+(narrow?groupTop+24:100)+'" text-anchor="middle" font-size="18">ふくろに つめてみよう</text>';
+  for(let i=0; i<count; i++){
+    const x=narrow?4+i%2*158:154+i%3*116,
+    y=narrow?groupTop+Math.floor(i/2)*80:14+Math.floor(i/3)*72;
+    svg+='<g data-group="'+i+'"><rect x="'+x+'" y="'+y+'" width="'+(narrow?150:108)+'" height="66" fill="#fff6d5" stroke="#516443" stroke-width="2"/>';
+    svg+=(mode==='share'?'<circle cx="'+(x+10)+'" cy="'+(y+7)+'" r="3" fill="#345d8b"/><path d="M'+(x+10)+' '+(y+10)+'v7m-5-4h10m-5 4l-4 4m4-4l4 4" stroke="#345d8b" fill="none"/>':mode==='bag'?'<path d="M'+(x+7)+' '+(y+5)+'h9l-2 4q10 12-3 12q-13 0-2-12z" fill="#c59555" stroke="#714d28"/>':'');
+    svg+='<text x="'+(x+(mode==='calc'?5:23))+'" y="'+(y+17)+'" font-size="12">'+(mode==='share'?(i+1)+'ばんの ひと':mode==='bag'?'ふくろ '+(i+1):(i+1)+'ぐみ')+'</text>'+blocks(per, x+8, y+24, 5)+'<text x="'+(x+95)+'" y="'+(y+59)+'" text-anchor="end" font-size="12">'+per+'こ</text></g>';
+  }
+  return svg;
+}
+
+// 現在の配布状態と入力欄を表示する。
+function render(){
+  const q=questions[index];
+  $('scene').innerHTML=scene(q, phase==='review');
+  $('scene').setAttribute('aria-label', phase==='review'?(mode==='share'?q.d+'にんに '+q.q+'こずつ':q.d+'こずつ '+q.q+'ふくろ')+'、あまり '+q.r+'こ':'のこり '+(q.n-distributed*q.d)+'この ブロック');
+  $('distribute').disabled=phase!=='answer'||distributed>=q.q;
+  $('undo').disabled=phase!=='answer'||distributed===0;
+  renderFields();
+}
+
+// 向きを変えたときも、その画面幅に合わせて図を並べ直す。
+matchMedia('(max-width:600px)').addEventListener('change', ()=>{
+  if(phase==='answer'||phase==='review')render();
+});
+
+// 空欄を確認して採点し、1回だけ報酬を付ける。
+function judge(){
+  if(phase!=='answer')return;
+  if(values.q===''||(level===3&&values.r==='')){
+    $('message').textContent=level===3?'こたえと あまりを いれてね。あまりが ないときは0。':'こたえを いれてね。';
+    return;
+  }
+  const q=questions[index],
+  ok=+values.q===q.q&&(level!==3||+values.r===q.r);
+  phase='review';
+  if(ok){
+    score++;
+    earned++;
+    const d=data();
+    d.blocks++;
+    save(d);
+    showTotal();
+  }
+  beep(ok);
+  $('score').textContent='◎ '+score;
+  $('message').textContent=ok?'○ せいかい！ +1🧱':'こたえは '+q.q+(level===3?'、あまり '+q.r:'')+'。ずを みてみよう。';
+  $('equations').innerHTML=q.n+' ÷ '+q.d+' ＝ '+q.q+(level===3?' あまり '+q.r:'')+'<br>'+q.d+' × '+q.q+(q.r?' ＋ '+q.r:'')+' ＝ '+q.n;
+  $('hintText').hidden=true;
+  $('hintBtn').hidden=true;
+  $('next').hidden=false;
+  render();
+}
+
+// 回答済みの場合だけ次問へ進む。
+function next(){
+  if(phase!=='review')return;
+  if(++index<10)showQuestion();
+  else finish();
+}
+
+// ベストと満点報酬を1回だけ保存する。
+function finish(){
+  if(phase!=='review'||index!==10)return;
+  phase='result';
+  const d=data(),
+  key=mode+':'+level;
+  d.kazu.wakekko.best[key]=Math.max(d.kazu.wakekko.best[key]||0, score);
+  if(score===10){
+    earned+=5;
+    d.blocks+=5;
+  }
+  save(d);
+  showTotal();
+  $('resultScore').textContent=score+' / 10もん せいかい！';
+  $('resultDetail').textContent='もらった ブロック '+earned+'こ。'+(score===10?'ぜんもん せいかいで +5🧱！':'また やってみよう！');
+  view('result');
+}
+$('modes').innerHTML=Object.entries(MODES).map(([id, m])=>'<button class="btn panel blk" data-mode="'+id+'">'+m.name.replace('九九', '<ruby>九九<rt>くく</rt></ruby>')+'<small>'+m.note.replace('1人', '<ruby>1人<rt>ひとり</rt></ruby>').replace('九九', '<ruby>九九<rt>くく</rt></ruby>')+'</small></button>').join('');
+$('modes').onclick=e=>{
+  const b=e.target.closest('[data-mode]');
+  if(b)chooseMode(b.dataset.mode);
+};
+$('levels').onclick=e=>{
+  const b=e.target.closest('[data-level]');
+  if(b)start(b.dataset.level);
+};
+$('pad').innerHTML=['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k=>'<button class="btn '+(k==='ok'?'ok':k==='del'?'del':'')+'" data-key="'+k+'">'+(k==='ok'?'OK':k==='del'?'けす':k)+'</button>').join('');
+$('pad').onclick=e=>{
+  const b=e.target.closest('[data-key]');
+  if(b)input(b.dataset.key);
+};
+$('quotient').onclick=()=>{
+  active='q';
+  renderFields();
+};
+$('remainder').onclick=()=>{
+  active='r';
+  renderFields();
+};
+$('distribute').onclick=()=>distribute(1);
+$('undo').onclick=()=>distribute(-1);
+$('hintBtn').onclick=()=>{
+  const q=questions[index];
+  $('hintText').textContent=q.d+' × □'+(level===3?' ＋ あまり':'')+' ＝ '+q.n;
+  $('hintText').hidden=!$('hintText').hidden;
+};
+$('next').onclick=next;
+$('quit').onclick=()=>chooseMode(mode);
+$('again').onclick=()=>start(level);
+for(const b of document.querySelectorAll('[data-home]'))b.onclick=home;
+$('sound').onclick=()=>{
+  const d=data();
+  d.sound=d.sound===false;
+  save(d);
+  soundLabel();
+};
+showTotal();
+soundLabel();
+</script>
+  </body>
+</html>
